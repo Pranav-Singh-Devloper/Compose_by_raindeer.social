@@ -23,6 +23,14 @@ export const authConfig = {
           provider: { clientId?: string; clientSecret?: string };
           params: { code?: string; redirect_uri?: string; grant_type?: string };
         }) {
+          console.log('Custom Token Request: Initiating exchange...');
+          console.log('Request Params:', {
+            grant_type: 'authorization_code',
+            code: params.code ? 'PRESENT' : 'MISSING',
+            redirect_uri: params.redirect_uri,
+            client_id: provider.clientId,
+          });
+
           const body = new URLSearchParams();
           body.append('grant_type', 'authorization_code');
           body.append('code', params.code ?? '');
@@ -40,10 +48,12 @@ export const authConfig = {
 
           if (!res.ok) {
             const errBody = await res.text();
+            console.error('Custom Token Request Failed. Status:', res.status, 'Body:', errBody);
             throw new Error(`LinkedIn token request failed: ${res.status} ${errBody}`);
           }
 
           const tokens = await res.json();
+          console.log('Custom Token Request: Successful!');
           return { tokens };
         },
       },
