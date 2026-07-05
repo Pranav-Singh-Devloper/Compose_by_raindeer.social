@@ -5,6 +5,7 @@ import templatesData from '@/lib/frameworks/templates.json';
 import { buildMessages, Template, StyleProfile, ChatMessage } from '@/lib/frameworks/engine';
 import { getActiveKey, getActiveKeyId } from '@/lib/vault/vault';
 import ModelPicker from './ModelPicker';
+import TavilyResearch from './TavilyResearch';
 
 // We import the limits tracker to update snapshots after each request
 import { updateRateLimitSnapshot } from '@/lib/limits/limits';
@@ -26,7 +27,7 @@ export default function AIStudio({ onInsert, currentEditorText }: AIStudioProps)
   
   // Ephemeral research context and style profile flags (wired in T7/T8)
   const [includeResearch, setIncludeResearch] = useState(false);
-  const [researchSnippet] = useState('');
+  const [researchSnippet, setResearchSnippet] = useState('');
   const [includeStyleProfile, setIncludeStyleProfile] = useState(false);
   const [styleProfileData, setStyleProfileData] = useState<StyleProfile | null>(null);
 
@@ -208,6 +209,13 @@ export default function AIStudio({ onInsert, currentEditorText }: AIStudioProps)
 
       {/* Model Picker */}
       <ModelPicker selectedModel={selectedModel} setSelectedModel={setSelectedModel} />
+
+      {/* Tavily Research Panel */}
+      <TavilyResearch
+        onResearchGenerated={setResearchSnippet}
+        includeResearch={includeResearch}
+        setIncludeResearch={setIncludeResearch}
+      />
 
       {/* Template Picker */}
       {!activeTemplate ? (

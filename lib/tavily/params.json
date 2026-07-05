@@ -1,0 +1,26 @@
+{
+  "searchDepth": {
+    "type": "string",
+    "enum": ["basic", "advanced"],
+    "default": "basic",
+    "description": "The depth of the search. Advanced search performs deeper research but takes longer."
+  },
+  "topic": {
+    "type": "string",
+    "enum": ["general", "news"],
+    "default": "general",
+    "description": "The category of search query."
+  },
+  "maxResults": {
+    "type": "integer",
+    "minimum": 1,
+    "maximum": 20,
+    "default": 5,
+    "description": "The maximum number of search results to return."
+  },
+  "includeAnswers": {
+    "type": "boolean",
+    "default": false,
+    "description": "Whether to include an AI generated answer summary of the query."
+  }
+}
