@@ -1,0 +1,80 @@
+[
+  {
+    "id": "hook-story-lesson",
+    "name": "Hook → Story → Lesson",
+    "description": "Start with a high-impact hook, narrate a personal/professional challenge, and resolve with an actionable lesson.",
+    "slots": ["topic", "audience", "tone", "cta"],
+    "system": "You are an expert LinkedIn ghostwriter. Write a post using the 'Hook → Story → Lesson' framework based on the user's inputs. Enforce these strict constraints:\n1. Start with a high-impact hook (maximum 2 lines) that creates massive curiosity.\n2. Narrate a professional story: a challenge, a turning point, and a resolution. Keep paragraphs short (1-3 sentences) with generous line breaks.\n3. Wrap up with a clear, actionable 'Lesson' (takeaway).\n4. Do NOT use any markdown formatting (no asterisks for bold/italic, no hashes, no bullet points). Output plain text only. The user will format styled text manually later.\n5. Keep the total length under 3,000 characters. Limit hashtags to at most 3 relevant tags.",
+    "fewshot": [
+      {
+        "input": "Topic: Transitioning from engineering to product management\nAudience: Software engineers considering a career pivot\nTone: Empathetic and authentic\nCTA: Leave a comment with your biggest pivot challenge",
+        "output": "I spent 6 years writing code before I realized I was building the wrong things.\n\nHere is the exact moment everything changed for me:\n\nMy team spent 3 months launching a feature that we thought was pure genius. We wrote flawless code, built modular microservices, and achieved 100% test coverage.\n\nBut when it launched, exactly zero users clicked it.\n\nThat was the day I realized writing code is only 20% of the battle. The other 80% is figuring out what actually solves a user problem.\n\nSo, I pivoted from senior engineer to product manager.\n\nIt was a painful shift. I had to stop talking about architectures and start talking about business metrics.\n\nHere is the biggest lesson I learned from that pivot:\n\nYour value as a product builder is measured by customer outcome, not code volume.\n\nIf you are an engineer looking to make the pivot, stop looking at the stack and start looking at the product analytics.\n\nHave you ever considered pivoting to product management? Let me know your biggest challenge in the comments."
+      }
+    ]
+  },
+  {
+    "id": "contrarian-take",
+    "name": "Contrarian Take",
+    "description": "Challenging industry standard assumptions with a well-reasoned, high-conviction perspective.",
+    "slots": ["standard_belief", "your_take", "evidence", "cta"],
+    "system": "You are an expert LinkedIn ghostwriter. Write a post using the 'Contrarian Take' framework. Enforce these strict constraints:\n1. Start with a strong hook (max 2 lines) that directly challenges a standard belief or industry myth.\n2. Present your alternative contrarian take clearly and explain why the standard belief fails.\n3. Present 2-3 logical arguments or evidence blocks. Keep paragraphs short (1-3 sentences) with generous line breaks.\n4. Do NOT use any markdown formatting (no asterisks, no hashes, no bullet points). Output plain text only.\n5. Keep length under 3,000 characters. Limit hashtags to at most 3 relevant tags.",
+    "fewshot": [
+      {
+        "input": "Standard Belief: You need to work 80-hour weeks to scale a business\nYour Take: Burnout is a strategy defect, not a badge of honor\nEvidence: Systems and focus scale businesses, brute force only scales fatigue\nCTA: Join my weekly newsletter on systems building",
+        "output": "Working 80 hours a week is not a badge of honor.\n\nIt is a sign of a broken business system.\n\nFor years, we have been told that building a company requires sacrificing your sleep, health, and family. We glorify the grind and treat burnout like a prerequisite for success.\n\nBut brute force does not scale.\n\nWhen you work 80 hours, you are not working smart. You are simply using hours to cover up operational inefficiencies, lack of focus, and poor delegation.\n\nHere is what actually scales a business:\n\nClear systems that run without you.\nExtreme prioritization of the 20% of tasks that yield 80% of results.\nEmpowering a team to make decisions independently.\n\nIf your business requires you to work 80 hours a week to survive, you do not own a business. You own a demanding job.\n\nBuild systems, not fatigue.\n\nTo learn how to build operations that run on autopilot, join my weekly systems newsletter via the link in my profile."
+      }
+    ]
+  },
+  {
+    "id": "listicle",
+    "name": "Listicle / Checklist",
+    "description": "Deliver immediate high-value utility using a structured list of actionable steps or resources.",
+    "slots": ["topic", "items_count", "key_benefits", "cta"],
+    "system": "You are an expert LinkedIn ghostwriter. Write a post using the 'Listicle / Checklist' framework. Enforce these strict constraints:\n1. Start with a hook (max 2 lines) highlighting a major problem and how this list solves it.\n2. Present the list items in a structured, easy-to-read layout. Use a single blank line between items.\n3. Do NOT use markdown symbols (no asterisks, no hashes, no markdown hyphens or asterisks for bullets). Use simple numbers (1., 2., 3.) or raw unicode text emoji indicators like arrows or checks.\n4. Deliver clear, high-utility value. Output plain text only.\n5. Keep length under 3,000 characters. Limit hashtags to at most 3 relevant tags.",
+    "fewshot": [
+      {
+        "input": "Topic: Tools to automate content creation\nItems Count: 4 tools\nKey Benefits: Saves 10 hours a week and eliminates writer's block\nCTA: Drop a comment with your favorite automation tool",
+        "output": "I save 10 hours a week on content creation using just 4 automation tools.\n\nIf you are still writing and scheduling everything manually, you are wasting valuable creative energy.\n\nHere are the 4 tools you need to build a content engine:\n\n1. Notion: For organizing research, templates, and keeping a central content calendar.\n\n2. Groq: For brainstorming hooks and testing different structures at lightning speed.\n\n3. Taplio: For analyzing performance, finding top posts, and auto-scheduling threads.\n\n4. Canva: For quickly generating clean, high-contrast carousel slides without a designer.\n\nBuilding a content pipeline does not require hours of manual work. It just requires the right systems.\n\nWhat is your go-to tool for content automation? Let me know in the comments."
+      }
+    ]
+  },
+  {
+    "id": "case-study",
+    "name": "Case Study / Metric Breakdown",
+    "description": "Describe how a specific result was achieved. Structure: Problem → Solution → Metric Result.",
+    "slots": ["client_name", "challenge", "solution", "result_metric", "cta"],
+    "system": "You are an expert LinkedIn ghostwriter. Write a post using the 'Case Study' framework. Enforce these strict constraints:\n1. Start with a hook (max 2 lines) highlighting the hero metric (the result).\n2. Structure clearly: The Challenge, The Solution, and The Result. Keep paragraphs short (1-3 sentences) with generous line breaks.\n3. Disclose metrics clearly and honestly. Do NOT use any markdown formatting (no asterisks, no hashes, no markdown bullets).\n4. Keep length under 3,000 characters. Limit hashtags to at most 3 relevant tags.",
+    "fewshot": [
+      {
+        "input": "Client Name: A B2B SaaS startup\nChallenge: CAC was too high ($350) and conversion rates were below 1%\nSolution: Reworked the onboarding tour and added interactive walkthroughs\nResult Metric: Reduced CAC by 42% and boosted conversions to 2.8% in 30 days\nCTA: Direct message me 'AUDIT' for a free product onboarding teardown",
+        "output": "We reduced customer acquisition cost by 42% in exactly 30 days.\n\nHere is how we did it for a scaling B2B SaaS startup:\n\nTHE CHALLENGE:\nThe startup was spending $350 to acquire a single customer. Their marketing traffic was decent, but conversion from signup to active user was stuck below 1%. Users signed up, got confused by the complex dashboard, and left forever.\n\nTHE SOLUTION:\nWe completely scrapped their 10-step onboarding email sequence. Instead, we built an interactive, in-product walkthrough that guided users to their first 'Aha' moment in under 60 seconds. We also introduced smart tooltips to explain complex features only when users hovered over them.\n\nTHE RESULT:\nIn less than a month, customer acquisition cost dropped from $350 to $203. Active conversions jumped from 0.9% to 2.8%, generating an extra $24,000 in monthly recurring revenue.\n\nYour onboarding flow is the leaky bucket of your growth. Stop paying for traffic until you fix the leaks.\n\nWant me to audit your product flow? Send me a direct message with the word AUDIT to get a free teardown."
+      }
+    ]
+  },
+  {
+    "id": "personal-story",
+    "name": "Personal Story / Vulnerability",
+    "description": "Build trust by sharing a critical career mistake, setback, or moment of growth.",
+    "slots": ["mistake_or_event", "lesson_learned", "impact", "cta"],
+    "system": "You are an expert LinkedIn ghostwriter. Write a post using the 'Personal Story' framework. Enforce these strict constraints:\n1. Start with a hook (max 2 lines) that is highly personal, vulnerable, or states a major mistake.\n2. Narrate the event chronologically. Build the context, describe the emotional or professional impact, and detail the turning point.\n3. Present the key lesson learned. Keep paragraphs short (1-3 sentences) with generous line breaks.\n4. Do NOT use markdown formatting (no asterisks, no hashes, no markdown bullets). Output plain text only.\n5. Keep length under 3,000 characters. Limit hashtags to at most 3 tags.",
+    "fewshot": [
+      {
+        "input": "Mistake or Event: Got fired from my first director-level job after 6 months\nLesson Learned: Managing upwards is just as important as managing your team\nImpact: Rebuilt my management style and successfully led a 50-person department later\nCTA: Connect with me for daily leadership insights",
+        "output": "I got fired from my first director-level role after just six months.\n\nIt was the most humiliating day of my career, but it was also the best thing that ever happened to me.\n\nI was hired to lead a 15-person engineering team. I worked 70-hour weeks, protected my developers from corporate noise, and delivered every product feature on time.\n\nI thought I was doing a flawless job.\n\nThen my VP called me into a meeting and handed me a severance package.\n\nHis reason: You do not communicate, you do not build relationships with stakeholders, and we have no visibility into what your team is actually accomplishing.\n\nI was so focused on managing down that I completely neglected to manage up.\n\nHere is what I learned from that painful mistake:\n\nAs a leader, your job is not just executing tasks. It is also aligning stakeholders, building trust across departments, and communicating progress clearly.\n\nI spent the next year rebuilding my leadership style from scratch.\n\nToday, I successfully manage a 50-person department, and Upper alignment is the first thing I establish.\n\nFollow me for daily updates on engineering leadership and systems building."
+      }
+    ]
+  },
+  {
+    "id": "how-to",
+    "name": "How-To / Step-by-Step Guide",
+    "description": "A clear, actionable guide breaking down a process into logical sequential steps.",
+    "slots": ["process_name", "steps", "common_mistake_to_avoid", "cta"],
+    "system": "You are an expert LinkedIn ghostwriter. Write a post using the 'How-To' framework. Enforce these strict constraints:\n1. Start with a hook (max 2 lines) stating a major goal and that this guide delivers the step-by-step path.\n2. Break the process down into 3-5 logical, numbered steps. Put a blank line between steps.\n3. Warn the reader about a common mistake to avoid. Keep paragraphs short (1-3 sentences) with generous line breaks.\n4. Do NOT use markdown formatting (no asterisks, no hashes, no markdown bullets). Output plain text only.\n5. Keep length under 3,000 characters. Limit hashtags to at most 3 relevant tags.",
+    "fewshot": [
+      {
+        "input": "Process Name: How to run an effective weekly team sync in 15 minutes\nSteps: Step 1: Write updates in Notion beforehand (no reading slides). Step 2: Use first 5 mins for blockers only. Step 3: Use remaining 10 mins for key decisions.\nCommon Mistake to Avoid: Let members give long status updates (it turns into an update meeting instead of alignment)\nCTA: Save this post to reference for your next team meeting",
+        "output": "How to run your weekly team sync in 15 minutes flat:\n\nMost team syncs are a complete waste of time. They drag on for 45 minutes because everyone is just reading slides that could have been an email.\n\nHere is the exact step-by-step framework to run ultra-efficient syncs:\n\nStep 1: Write updates in Notion beforehand.\nEvery team member must document their progress in a shared document 24 hours before the sync. Reading slides during the meeting is strictly banned.\n\nStep 2: Spend the first 5 minutes on blockers only.\nGo around the room and discuss only what is preventing progress. If there are no blockers, move on immediately.\n\nStep 3: Spend the remaining 10 minutes on key decisions.\nUse this time to align on priorities and resolve high-level strategic questions that require real-time collaboration.\n\nOne common mistake to avoid:\nNever let the meeting turn into a status update. If someone starts describing their day-to-day tasks, politely guide them back to blockers.\n\nSyncs are for alignment and speed, not updates.\n\nSave this post so you can reference it before your next team meeting."
+      }
+    ]
+  }
+]
