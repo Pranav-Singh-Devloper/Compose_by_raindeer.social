@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 
 // In-memory mock for IndexedDB
@@ -52,7 +53,7 @@ const mockIndexedDB = {
         objectStoreNames: {
           contains: (name: string) => name === 'keys' || name === 'settings'
         },
-        transaction: (stores: string | string[], mode: string) => {
+        transaction: (_stores: string | string[], _mode: string) => {
           const tx = {
             objectStore: (name: string) => {
               return name === 'keys' ? keysStore : settingsStore;
@@ -114,7 +115,7 @@ describe('Client Key Vault', () => {
     await setStorageMode('standard');
     expect(await getStorageMode()).toBe('standard');
 
-    const keyMeta = await addKey('groq', 'Standard Key', 'gsk_abcdef1234567890abcdef1234567890abcdef1234');
+    await addKey('groq', 'Standard Key', 'gsk_abcdef1234567890abcdef1234567890abcdef1234');
     
     // Check metadata retrieval (does not expose raw keys)
     const list = await getKeysMetadata('groq');
@@ -127,7 +128,7 @@ describe('Client Key Vault', () => {
 
   it('should support active key toggles and deletions', async () => {
     await setStorageMode('standard');
-    const key1 = await addKey('groq', 'Key 1', 'gsk_keyone1234567890keyone1234567890keyone1234');
+    await addKey('groq', 'Key 1', 'gsk_keyone1234567890keyone1234567890keyone1234');
     const key2 = await addKey('groq', 'Key 2', 'gsk_keytwo1234567890keytwo1234567890keytwo1234');
 
     // First key added should automatically become active

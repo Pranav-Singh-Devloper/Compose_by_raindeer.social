@@ -74,7 +74,7 @@ async function derivePassphraseKey(passphrase: string, salt: Uint8Array): Promis
   return window.crypto.subtle.deriveKey(
     {
       name: 'PBKDF2',
-      salt: salt,
+      salt: salt as BufferSource,
       iterations: 600000,
       hash: 'SHA-256'
     },
@@ -96,7 +96,7 @@ async function encryptKeyString(rawKey: string, cryptoKey: CryptoKey): Promise<{
   );
   return {
     ciphertext: arrayBufferToBase64(ciphertextBuffer),
-    iv: arrayBufferToBase64(iv),
+    iv: arrayBufferToBase64(iv.buffer as ArrayBuffer),
   };
 }
 
@@ -144,7 +144,7 @@ function getDBSetting<T>(key: string): Promise<T | null> {
       const req = store.get(key);
       req.onsuccess = () => resolve(req.result as T || null);
       req.onerror = () => reject(req.error);
-    } catch (e) {
+    } catch {
       resolve(null); // Return null during SSR
     }
   });
@@ -176,7 +176,7 @@ function getAllDBRecords<T>(storeName: 'keys'): Promise<T[]> {
       const req = store.getAll();
       req.onsuccess = () => resolve(req.result as T[]);
       req.onerror = () => reject(req.error);
-    } catch (e) {
+    } catch {
       resolve([]);
     }
   });
@@ -383,6 +383,50 @@ export async function addKey(provider: 'groq' | 'tavily', label: string, rawKey:
   };
 }
 
+export async function getRawKeyById(id: string): Promise<string | null> {
+  if (typeof window === 'undefined') return null;
+  const mode = await getStorageMode();
+
+  if (mode === 'session') {
+    const record = sessionKeys.get(id);
+    return record ? record.key : null;
+  }
+
+  try {
+    const db = await getDB();
+    return new Promise((resolve) => {
+      const tx = db.transaction('keys', 'readonly');
+      const store = tx.objectStore('keys');
+      const req = store.get(id);
+      req.onsuccess = async () => {
+        const record = req.result as KeyRecord | undefined;
+        if (!record) {
+          resolve(null);
+          return;
+        }
+
+        if (record.encrypted) {
+          if (!inMemoryPassphraseKey || !record.iv) {
+            resolve(null);
+            return;
+          }
+          try {
+            const raw = await decryptKeyString(record.keyEnc, record.iv, inMemoryPassphraseKey);
+            resolve(raw);
+          } catch {
+            resolve(null);
+          }
+        } else {
+          resolve(record.keyEnc);
+        }
+      };
+      req.onerror = () => resolve(null);
+    });
+  } catch {
+    return null;
+  }
+}
+
 export async function deleteKey(id: string): Promise<void> {
   if (typeof window === 'undefined') return;
   const mode = await getStorageMode();
@@ -525,7 +569,6 @@ export async function setStorageMode(mode: 'standard' | 'passphrase' | 'session'
       rawKeys.push({ provider: record.provider, label: record.label, key: record.key, active });
     }
   } else {
-    const db = await getDB();
     const allRecords = await getAllDBRecords<KeyRecord>('keys');
     
     let currentCryptoKey: CryptoKey | null = null;
@@ -572,7 +615,7 @@ export async function setStorageMode(mode: 'standard' | 'passphrase' | 'session'
       throw new Error('Passphrase is required to enable passphrase mode');
     }
     const saltBytes = window.crypto.getRandomValues(new Uint8Array(16));
-    const salt = arrayBufferToBase64(saltBytes);
+    const salt = arrayBufferToBase64(saltBytes.buffer as ArrayBuffer);
     await setDBSetting('passphraseSalt', salt);
     inMemoryPassphraseKey = await derivePassphraseKey(passphrase, saltBytes);
   }
