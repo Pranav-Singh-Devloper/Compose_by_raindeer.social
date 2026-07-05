@@ -5,7 +5,6 @@ import templatesData from '@/lib/frameworks/templates.json';
 import { buildMessages, Template, StyleProfile, ChatMessage } from '@/lib/frameworks/engine';
 import { getActiveKey, getActiveKeyId } from '@/lib/vault/vault';
 import ModelPicker from './ModelPicker';
-import { MotionSafe } from './ui/MotionSafe';
 
 // We import the limits tracker to update snapshots after each request
 import { updateRateLimitSnapshot } from '@/lib/limits/limits';

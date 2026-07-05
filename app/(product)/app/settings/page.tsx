@@ -2,7 +2,7 @@
 
 import React from 'react';
 import SettingsKeys from '@/components/SettingsKeys';
-// import StyleProfileSettings from '@/components/StyleProfileSettings'; // We will create this in T7
+import StyleProfileSettings from '@/components/StyleProfileSettings';
 
 export default function SettingsPage() {
   return (
@@ -20,7 +20,8 @@ export default function SettingsPage() {
         {/* API Key management section */}
         <SettingsKeys />
         
-        {/* Style profile settings section will be loaded below */}
+        {/* Style profile settings section */}
+        <StyleProfileSettings />
       </div>
     </main>
   );
