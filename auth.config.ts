@@ -6,7 +6,7 @@ export const authConfig = {
       id: 'linkedin',
       name: 'LinkedIn',
       type: 'oidc',
-      issuer: 'https://www.linkedin.com/oauth',
+      issuer: 'https://www.linkedin.com',
       clientId: process.env.AUTH_LINKEDIN_ID,
       clientSecret: process.env.AUTH_LINKEDIN_SECRET,
       authorization: {
