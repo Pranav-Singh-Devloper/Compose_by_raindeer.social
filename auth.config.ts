@@ -14,11 +14,40 @@ export const authConfig = {
           scope: 'openid profile email w_member_social',
         },
       },
-      token: 'https://www.linkedin.com/oauth/v2/accessToken',
-      userinfo: 'https://api.linkedin.com/v2/userinfo',
-      client: {
-        token_endpoint_auth_method: 'client_secret_post',
+      token: {
+        url: 'https://www.linkedin.com/oauth/v2/accessToken',
+        async request({
+          provider,
+          params,
+        }: {
+          provider: { clientId?: string; clientSecret?: string };
+          params: { code?: string; redirect_uri?: string; grant_type?: string };
+        }) {
+          const body = new URLSearchParams();
+          body.append('grant_type', 'authorization_code');
+          body.append('code', params.code ?? '');
+          body.append('redirect_uri', params.redirect_uri ?? '');
+          body.append('client_id', provider.clientId ?? '');
+          body.append('client_secret', provider.clientSecret ?? '');
+
+          const res = await fetch('https://www.linkedin.com/oauth/v2/accessToken', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: body.toString(),
+          });
+
+          if (!res.ok) {
+            const errBody = await res.text();
+            throw new Error(`LinkedIn token request failed: ${res.status} ${errBody}`);
+          }
+
+          const tokens = await res.json();
+          return { tokens };
+        },
       },
+      userinfo: 'https://api.linkedin.com/v2/userinfo',
       profile(profile) {
         return {
           id: profile.sub,
