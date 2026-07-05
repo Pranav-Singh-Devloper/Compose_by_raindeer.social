@@ -30,7 +30,4 @@ export const authConfig = {
   session: {
     strategy: 'jwt',
   },
-  pages: {
-    signIn: '/api/auth/signin',
-  },
 } satisfies NextAuthConfig;
