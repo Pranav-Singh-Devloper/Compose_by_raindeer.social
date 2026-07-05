@@ -1,35 +1,11 @@
 import NextAuth from 'next-auth';
+import { authConfig } from './auth.config';
 import { db } from '@/lib/db/client';
 import { users, linkedinConnections, auditLog } from '@/lib/db/schema';
 import { encrypt } from '@/lib/crypto';
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
-  providers: [
-    {
-      id: 'linkedin',
-      name: 'LinkedIn',
-      type: 'oidc',
-      issuer: 'https://www.linkedin.com/oauth',
-      clientId: process.env.AUTH_LINKEDIN_ID,
-      clientSecret: process.env.AUTH_LINKEDIN_SECRET,
-      authorization: {
-        params: {
-          scope: 'openid profile email w_member_social',
-        },
-      },
-      client: {
-        token_endpoint_auth_method: 'client_secret_post',
-      },
-      profile(profile) {
-        return {
-          id: profile.sub,
-          name: profile.name,
-          email: profile.email,
-          image: profile.picture,
-        };
-      },
-    },
-  ],
+  ...authConfig,
   callbacks: {
     async signIn({ user, account, profile }) {
       if (account?.provider !== 'linkedin' || !profile?.sub) {
@@ -118,8 +94,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         
         return true;
       } catch (err) {
-        // Log locally for debugging, return false to reject sign-in
-        // Note: ESLint bans console only under app/api/proxy/**, so this console.error is allowed here.
         console.error('Error during signIn callback:', err);
         return false;
       }
@@ -136,9 +110,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       }
       return session;
     },
-  },
-  session: {
-    strategy: 'jwt',
   },
   cookies: {
     sessionToken: {
