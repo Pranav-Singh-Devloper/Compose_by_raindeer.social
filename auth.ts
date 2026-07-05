@@ -4,6 +4,13 @@ import { db } from '@/lib/db/client';
 import { users, linkedinConnections, auditLog } from '@/lib/db/schema';
 import { encrypt } from '@/lib/crypto';
 
+if (process.env.AUTH_LINKEDIN_SECRET && process.env.AUTH_LINKEDIN_SECRET.length < 38) {
+  throw new Error(
+    `AUTH_LINKEDIN_SECRET in .env is only ${process.env.AUTH_LINKEDIN_SECRET.length} characters long. ` +
+    `LinkedIn client secrets must be at least 38 characters. It appears to be truncated from a browser copy-paste.`
+  );
+}
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
   debug: true,
