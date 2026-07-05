@@ -6,6 +6,7 @@ import { encrypt } from '@/lib/crypto';
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
+  debug: true,
   callbacks: {
     async signIn({ user, account, profile }) {
       if (account?.provider !== 'linkedin' || !profile?.sub) {
