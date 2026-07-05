@@ -6,6 +6,7 @@ import { Preview } from '@/components/Preview';
 import { bold, italic, boldItalic, monospace, BULLETS, LINE_SPACER } from '@/lib/formatter/unicode';
 import { useMotionSafe } from '@/components/ui/MotionSafe';
 import Link from 'next/link';
+import AIStudio from '@/components/AIStudio';
 
 export default function EditorPage() {
   const searchParams = useSearchParams();
@@ -15,6 +16,7 @@ export default function EditorPage() {
 
   const [text, setText] = useState<string>('');
   const [firstComment, setFirstComment] = useState<string>('');
+  const [framework, setFramework] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'error' | 'idle'>('idle');
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const { reduceMotion } = useMotionSafe();
@@ -54,6 +56,7 @@ export default function EditorPage() {
             const data = await res.json();
             setText(data.bodyRaw || '');
             setFirstComment(data.firstComment || '');
+            setFramework(data.framework || null);
             setSaveStatus('saved');
           } else {
             setSaveStatus('error');
@@ -82,6 +85,7 @@ export default function EditorPage() {
             bodyRaw: text,
             bodyFormatted: text,
             firstComment: firstComment || null,
+            framework: framework,
           }),
         });
 
@@ -96,7 +100,7 @@ export default function EditorPage() {
     }, 750);
 
     return () => clearTimeout(timer);
-  }, [text, firstComment, postId, isLoading, saveStatus]);
+  }, [text, firstComment, framework, postId, isLoading, saveStatus]);
 
   // Handle inputs by user, triggering saving status
   const handleTextChange = (val: string) => {
@@ -108,6 +112,14 @@ export default function EditorPage() {
 
   const handleCommentChange = (val: string) => {
     setFirstComment(val);
+    if (!isLoading) {
+      setSaveStatus('saving');
+    }
+  };
+
+  const handleInsertAI = (aiText: string, frameworkId: string) => {
+    setText(aiText);
+    setFramework(frameworkId);
     if (!isLoading) {
       setSaveStatus('saving');
     }
@@ -217,9 +229,14 @@ export default function EditorPage() {
         </div>
 
         {/* Workspace Layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          {/* Left panel: Editor */}
-          <div className="lg:col-span-6 flex flex-col gap-4">
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-8">
+          {/* Left panel: AI Studio */}
+          <div className="xl:col-span-4 flex flex-col gap-4">
+            <AIStudio onInsert={handleInsertAI} currentEditorText={text} />
+          </div>
+
+          {/* Middle panel: Editor */}
+          <div className="xl:col-span-4 flex flex-col gap-4">
             {/* Formatting Toolbar */}
             <div className="bg-[#0D1524] border border-[rgba(148,171,255,0.10)] rounded-lg p-2 flex flex-wrap gap-2 text-sm">
               <button
@@ -313,7 +330,7 @@ export default function EditorPage() {
           </div>
 
           {/* Right panel: Preview */}
-          <div className="lg:col-span-6 flex flex-col gap-4">
+          <div className="xl:col-span-4 flex flex-col gap-4">
             <h2 className="text-sm font-semibold text-[#93A5C4] uppercase tracking-wider">Live LinkedIn Preview</h2>
             <Preview text={text} />
           </div>
