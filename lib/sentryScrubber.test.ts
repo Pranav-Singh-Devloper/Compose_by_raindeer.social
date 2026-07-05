@@ -13,7 +13,7 @@ describe('Sentry Scrubber', () => {
     const scrubbed = scrubEvent(event);
 
     expect(scrubbed.message).toBe('Failed to authenticate with key [SCRUBBED_GROQ_KEY]');
-    expect(scrubbed.extra?.rawResponse).toBe('Error: invalid key [SCRUBBED_TAVILY_KEY]');
+    expect((scrubbed.extra as Record<string, string>)?.rawResponse).toBe('Error: invalid key [SCRUBBED_TAVILY_KEY]');
   });
 
   it('should strip Authorization and x-api-key headers from requests', () => {

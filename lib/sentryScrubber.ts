@@ -2,10 +2,10 @@ export interface SentryEvent {
   request?: {
     url?: string;
     headers?: Record<string, string>;
-    data?: any;
-    [key: string]: any;
+    data?: unknown;
+    [key: string]: unknown;
   };
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 /**
