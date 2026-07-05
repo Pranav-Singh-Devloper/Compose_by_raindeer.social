@@ -6,6 +6,7 @@ import { buildMessages, Template, StyleProfile, ChatMessage } from '@/lib/framew
 import { getActiveKey, getActiveKeyId } from '@/lib/vault/vault';
 import ModelPicker from './ModelPicker';
 import TavilyResearch from './TavilyResearch';
+import LimitMeter from './LimitMeter';
 
 // We import the limits tracker to update snapshots after each request
 import { updateRateLimitSnapshot } from '@/lib/limits/limits';
@@ -66,6 +67,7 @@ export default function AIStudio({ onInsert, currentEditorText }: AIStudioProps)
   };
 
   const runGeneration = async (messages: ChatMessage[], _frameworkId: string) => {
+    void _frameworkId;
     setError('');
     setIsGenerating(true);
     setGeneratedText('');
@@ -209,6 +211,9 @@ export default function AIStudio({ onInsert, currentEditorText }: AIStudioProps)
 
       {/* Model Picker */}
       <ModelPicker selectedModel={selectedModel} setSelectedModel={setSelectedModel} />
+
+      {/* API Quota Meter */}
+      <LimitMeter />
 
       {/* Tavily Research Panel */}
       <TavilyResearch

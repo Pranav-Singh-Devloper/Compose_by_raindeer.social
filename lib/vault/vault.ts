@@ -135,7 +135,7 @@ function getDB(): Promise<IDBDatabase> {
 }
 
 // Helper: Get setting from IndexedDB
-function getDBSetting<T>(key: string): Promise<T | null> {
+export function getDBSetting<T>(key: string): Promise<T | null> {
   return new Promise(async (resolve, reject) => {
     try {
       const db = await getDB();
@@ -151,7 +151,7 @@ function getDBSetting<T>(key: string): Promise<T | null> {
 }
 
 // Helper: Set setting in IndexedDB
-function setDBSetting<T>(key: string, value: T): Promise<void> {
+export function setDBSetting<T>(key: string, value: T): Promise<void> {
   return new Promise(async (resolve, reject) => {
     try {
       const db = await getDB();
