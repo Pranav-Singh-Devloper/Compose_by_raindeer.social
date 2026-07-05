@@ -24,7 +24,7 @@ export async function PUT(req: Request) {
   }
 
   const userId = session.user.id;
-  if (isRateLimited(userId)) {
+  if (await isRateLimited(userId)) {
     return NextResponse.json({ error: 'Too Many Requests' }, { status: 429 });
   }
 

@@ -34,7 +34,7 @@ export async function GET(req: Request) {
   }
 
   const userId = session.user.id;
-  if (isRateLimited(userId)) {
+  if (await isRateLimited(userId)) {
     return NextResponse.json({ error: 'Too Many Requests' }, { status: 429 });
   }
 
@@ -73,7 +73,7 @@ export async function POST(req: Request) {
   }
 
   const userId = session.user.id;
-  if (isRateLimited(userId)) {
+  if (await isRateLimited(userId)) {
     return NextResponse.json({ error: 'Too Many Requests' }, { status: 429 });
   }
 
@@ -113,7 +113,7 @@ export async function PUT(req: Request) {
   }
 
   const userId = session.user.id;
-  if (isRateLimited(userId)) {
+  if (await isRateLimited(userId)) {
     return NextResponse.json({ error: 'Too Many Requests' }, { status: 429 });
   }
 
@@ -172,7 +172,7 @@ export async function DELETE(req: Request) {
   }
 
   const userId = session.user.id;
-  if (isRateLimited(userId)) {
+  if (await isRateLimited(userId)) {
     return NextResponse.json({ error: 'Too Many Requests' }, { status: 429 });
   }
 
