@@ -34,7 +34,7 @@ export async function schedulePublish(postId: string, at: Date): Promise<string>
 export async function cancelSchedule(messageId: string): Promise<void> {
   try {
     const client = getQStashClient();
-    await client.messages.delete({ id: messageId });
+    await client.messages.delete(messageId);
   } catch (err: any) {
     // Treat 404 status as success (idempotent cancel)
     if (err.status === 404 || String(err.message || err).includes('404')) {

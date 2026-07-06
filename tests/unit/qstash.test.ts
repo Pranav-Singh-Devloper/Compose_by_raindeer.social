@@ -48,7 +48,7 @@ describe('QStash Integration Client', () => {
     deleteMock.mockResolvedValueOnce(undefined);
     await cancelSchedule('msg_12345');
     
-    expect(deleteMock).toHaveBeenCalledWith({ id: 'msg_12345' });
+    expect(deleteMock).toHaveBeenCalledWith('msg_12345');
   });
 
   it('should treat a 404 delete error as success', async () => {
