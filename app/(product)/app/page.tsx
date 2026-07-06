@@ -61,7 +61,7 @@ export default function DashboardPage() {
         );
         alert(`Publish failed: ${data.detail || data.error || 'unknown error'}`);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       alert(`Error retrying publish: ${String(err)}`);
     } finally {
       setRetryingIds((prev) => ({ ...prev, [id]: false }));

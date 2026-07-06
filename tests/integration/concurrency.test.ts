@@ -1,14 +1,14 @@
 import '../../scripts/loadEnv';
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 import { db } from '../../lib/db/client';
-import { users, posts, linkedinConnections, auditLog } from '../../lib/db/schema';
+import { users, posts, linkedinConnections } from '../../lib/db/schema';
 import { eq } from 'drizzle-orm';
 import { encrypt } from '../../lib/crypto';
 import { publishPost } from '../../lib/linkedin/publish';
 
 describe('LinkedIn Concurrency Idempotency Integration Test', () => {
-  let testUser: any = null;
-  let testPost: any = null;
+  let testUser: typeof users.$inferSelect | null = null;
+  let testPost: typeof posts.$inferSelect | null = null;
 
   beforeAll(async () => {
     // 1. Create a clean test user
@@ -46,7 +46,7 @@ describe('LinkedIn Concurrency Idempotency Integration Test', () => {
     const [post] = await db
       .insert(posts)
       .values({
-        userId: testUser.id,
+        userId: testUser!.id,
         bodyRaw: 'Concurrent post test',
         bodyFormatted: 'Concurrent post test',
         status: 'draft',
@@ -58,11 +58,11 @@ describe('LinkedIn Concurrency Idempotency Integration Test', () => {
 
     // Spy on global fetch calls
     const originalFetch = global.fetch;
-    const fetchSpy = vi.fn().mockImplementation((url: string, options?: any) => {
+    const fetchSpy = vi.fn().mockImplementation((url: string, options?: RequestInit) => {
       if (url.includes('api.linkedin.com')) {
         if (url.includes('/v2/userinfo')) {
           return Promise.resolve(
-            new Response(JSON.stringify({ sub: testUser.liSub }), {
+            new Response(JSON.stringify({ sub: testUser!.liSub }), {
               status: 200,
               headers: { 'Content-Type': 'application/json' },
             })
@@ -86,8 +86,8 @@ describe('LinkedIn Concurrency Idempotency Integration Test', () => {
     try {
       // Fire two concurrent publishes
       const results = await Promise.all([
-        publishPost(testUser.id, testPost.id),
-        publishPost(testUser.id, testPost.id),
+        publishPost(testUser!.id, testPost!.id),
+        publishPost(testUser!.id, testPost!.id),
       ]);
 
       console.log('CONCURRENCY TEST RESULTS:', results);

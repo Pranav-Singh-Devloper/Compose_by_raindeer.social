@@ -75,7 +75,7 @@ export async function POST(
       },
       { status: 400 }
     );
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error in publish route:', error);
     return NextResponse.json(
       { error: 'Internal Server Error', detail: String(error) },

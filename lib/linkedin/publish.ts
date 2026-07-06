@@ -78,7 +78,7 @@ export async function publishPost(userId: string, postId: string): Promise<Publi
   let accessToken: string;
   try {
     accessToken = decrypt(connection.accessTokenEnc);
-  } catch (err: any) {
+  } catch {
     await db
       .update(posts)
       .set({ status: 'failed', failReason: 'auth', failDetail: 'Failed to decrypt access token.', updatedAt: new Date() })
@@ -237,7 +237,7 @@ export async function publishPost(userId: string, postId: string): Promise<Publi
       .where(eq(posts.id, postId));
 
     return { status: 'failed', reason: failReason, detail: failDetail };
-  } catch (err: any) {
+  } catch (err: unknown) {
     await db
       .update(posts)
       .set({

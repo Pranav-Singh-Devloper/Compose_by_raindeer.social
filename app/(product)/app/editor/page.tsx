@@ -432,7 +432,7 @@ export default function EditorPage() {
           detail: data.detail || data.error || 'Failed to publish post.',
         });
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       setPublishStatus('failed');
       setPublishError({
         reason: 'unknown',
@@ -844,7 +844,7 @@ export default function EditorPage() {
                           ⚠️ Auto-Comment Failed
                         </span>
                         <p className="text-xs text-[#93A5C4]">
-                          The post succeeded but we couldn't automatically publish the first comment. Copy it below to paste it manually.
+                          The post succeeded but we couldn&apos;t automatically publish the first comment. Copy it below to paste it manually.
                         </p>
                       </div>
                       <div className="relative">
@@ -891,7 +891,7 @@ export default function EditorPage() {
                   {publishError.reason === 'auth' && (
                     <div className="bg-[#EF4444]/5 border border-[#EF4444]/10 rounded-xl p-4 flex flex-col gap-3">
                       <p className="text-xs text-[#93A5C4]">
-                        Your LinkedIn connection is invalid, expired, or doesn't have permissions (w_member_social). Reconnecting will trigger the login flow. Your draft will be saved.
+                        Your LinkedIn connection is invalid, expired, or doesn&apos;t have permissions (w_member_social). Reconnecting will trigger the login flow. Your draft will be saved.
                       </p>
                       <button
                         onClick={handleReconnect}

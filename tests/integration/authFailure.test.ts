@@ -7,8 +7,8 @@ import { encrypt } from '../../lib/crypto';
 import { publishPost } from '../../lib/linkedin/publish';
 
 describe('LinkedIn Auth Failure Integration Test', () => {
-  let testUser: any = null;
-  let testPost: any = null;
+  let testUser: typeof users.$inferSelect | null = null;
+  let testPost: typeof posts.$inferSelect | null = null;
 
   beforeAll(async () => {
     const [user] = await db
@@ -42,7 +42,7 @@ describe('LinkedIn Auth Failure Integration Test', () => {
     const [post] = await db
       .insert(posts)
       .values({
-        userId: testUser.id,
+        userId: testUser!.id,
         bodyRaw: 'Auth failure post',
         bodyFormatted: 'Auth failure post',
         status: 'draft',
@@ -51,7 +51,7 @@ describe('LinkedIn Auth Failure Integration Test', () => {
     testPost = post;
 
     const originalFetch = global.fetch;
-    const fetchSpy = vi.fn().mockImplementation((url: string, options?: any) => {
+    const fetchSpy = vi.fn().mockImplementation((url: string, options?: RequestInit) => {
       if (url.includes('api.linkedin.com')) {
         if (url.includes('/v2/userinfo')) {
           // Simulate expired/invalid credentials
@@ -67,7 +67,7 @@ describe('LinkedIn Auth Failure Integration Test', () => {
     global.fetch = fetchSpy;
 
     try {
-      const result = await publishPost(testUser.id, testPost.id);
+      const result = await publishPost(testUser!.id, testPost!.id);
 
       expect(result.status).toBe('failed');
       if (result.status === 'failed') {
