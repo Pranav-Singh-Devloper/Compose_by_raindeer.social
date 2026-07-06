@@ -8,10 +8,12 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "mail:test": "tsx scripts/testMailer.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^0.9.4",
+    "@upstash/qstash": "^2.11.1",
     "@upstash/ratelimit": "^2.0.8",
     "@upstash/redis": "^1.38.0",
     "clsx": "^2.1.1",
@@ -19,6 +21,7 @@
     "lucide-react": "^0.414.0",
     "next": "16.2.10",
     "next-auth": "5.0.0-beta.25",
+    "nodemailer": "^9.0.3",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "tailwind-merge": "^2.4.0",
@@ -28,12 +31,14 @@
     "@playwright/test": "^1.45.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
+    "@types/nodemailer": "^8.0.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "drizzle-kit": "^0.23.0",
     "eslint": "^9",
     "eslint-config-next": "16.2.10",
     "tailwindcss": "^4",
+    "tsx": "^4.23.0",
     "typescript": "^5",
     "vitest": "^2.0.4"
   }
