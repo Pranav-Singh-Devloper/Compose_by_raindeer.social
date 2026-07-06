@@ -5,7 +5,10 @@ function getQStashClient() {
   if (!token) {
     throw new Error('QSTASH_TOKEN environment variable is not set');
   }
-  return new Client({ token });
+  return new Client({
+    token,
+    baseUrl: process.env.QSTASH_URL,
+  });
 }
 
 /**
