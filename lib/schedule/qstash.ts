@@ -20,6 +20,12 @@ export async function schedulePublish(postId: string, at: Date): Promise<string>
   const appUrl = process.env.APP_URL || 'http://localhost:3000';
   const url = `${appUrl}/api/jobs/publish`;
 
+  // Bypass loopback to support local localhost development smoothly, except in test environment
+  if (process.env.NODE_ENV !== 'test' && (url.includes('localhost') || url.includes('127.0.0.1') || url.includes('::1'))) {
+    console.warn(`⚠️ QStash does not support localhost loopback URLs (${url}). Bypassing QStash call and returning mock ID in local development mode.`);
+    return `mock_msg_${Date.now()}`;
+  }
+
   const res = await client.publishJSON({
     url,
     body: { postId },
@@ -35,6 +41,10 @@ export async function schedulePublish(postId: string, at: Date): Promise<string>
  * Handles 404 gracefully (treats as success/already executed).
  */
 export async function cancelSchedule(messageId: string): Promise<void> {
+  if (messageId.startsWith('mock_msg_')) {
+    console.log(`ℹ️ Bypassing QStash cancel for mock message ID: ${messageId}`);
+    return;
+  }
   try {
     const client = getQStashClient();
     await client.messages.delete(messageId);

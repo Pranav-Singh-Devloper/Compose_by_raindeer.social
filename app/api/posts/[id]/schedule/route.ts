@@ -91,6 +91,7 @@ export async function POST(
     try {
       messageId = await schedulePublish(postId, scheduledAt);
     } catch (err: unknown) {
+      console.error('QSTASH ERROR IN SCHEDULE ROUTE:', err);
       const msg = err instanceof Error ? err.message : String(err);
       return NextResponse.json(
         { error: 'Failed to queue job with Upstash QStash.', detail: msg },
