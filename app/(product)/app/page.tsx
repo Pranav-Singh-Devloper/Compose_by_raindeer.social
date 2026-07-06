@@ -11,13 +11,62 @@ interface Post {
   status: string;
   createdAt: string;
   updatedAt: string;
+  liPostUrn?: string | null;
+  failReason?: string | null;
+  failDetail?: string | null;
 }
 
 export default function DashboardPage() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [retryingIds, setRetryingIds] = useState<Record<string, boolean>>({});
   const { reduceMotion } = useMotionSafe();
+
+  const handleRetryPublish = async (id: string, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setRetryingIds((prev) => ({ ...prev, [id]: true }));
+    try {
+      const res = await fetch(`/api/posts/${id}/publish`, {
+        method: 'POST',
+      });
+      const data = await res.json();
+      if (res.ok && data.status === 'published') {
+        setPosts((prev) =>
+          prev.map((post) =>
+            post.id === id
+              ? {
+                  ...post,
+                  status: 'published',
+                  liPostUrn: data.urn,
+                  failReason: null,
+                  failDetail: null,
+                }
+              : post
+          )
+        );
+      } else {
+        setPosts((prev) =>
+          prev.map((post) =>
+            post.id === id
+              ? {
+                  ...post,
+                  status: 'failed',
+                  failReason: data.reason || 'unknown',
+                  failDetail: data.detail || data.error || 'Failed',
+                }
+              : post
+          )
+        );
+        alert(`Publish failed: ${data.detail || data.error || 'unknown error'}`);
+      }
+    } catch (err: any) {
+      alert(`Error retrying publish: ${String(err)}`);
+    } finally {
+      setRetryingIds((prev) => ({ ...prev, [id]: false }));
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -117,7 +166,7 @@ export default function DashboardPage() {
           </div>
         ) : (
           <div className="flex flex-col gap-4">
-            <h2 className="text-sm font-semibold text-[#93A5C4] uppercase tracking-wider">Your Drafts</h2>
+            <h2 className="text-sm font-semibold text-[#93A5C4] uppercase tracking-wider">Your Posts & Drafts</h2>
             <div className="grid grid-cols-1 gap-4">
               {posts.map((post) => (
                 <div
@@ -128,10 +177,49 @@ export default function DashboardPage() {
                     <p className="text-sm text-[#E8EDF7] font-sans truncate max-w-xl">
                       {post.bodyRaw || <span className="text-[#93A5C4]/40 italic">Empty draft</span>}
                     </p>
-                    <div className="flex items-center gap-3 text-xs text-[#93A5C4]">
-                      <span className="bg-[#1E3A8A]/30 text-[#4D8DFF] px-2 py-0.5 rounded-full font-semibold uppercase font-mono tracking-wider">
-                        {post.status}
-                      </span>
+                    <div className="flex flex-wrap items-center gap-3 text-xs text-[#93A5C4]">
+                      {post.status === 'draft' && (
+                        <span className="bg-[#1E3A8A]/30 text-[#4D8DFF] px-2.5 py-0.5 rounded-full font-semibold uppercase font-mono tracking-wider text-[10px]">
+                          draft
+                        </span>
+                      )}
+                      {post.status === 'publishing' && (
+                        <span className="bg-[#3B82F6]/10 text-[#60A5FA] px-2.5 py-0.5 rounded-full font-semibold uppercase font-mono tracking-wider text-[10px] flex items-center gap-1.5">
+                          <span className="w-1.5 h-1.5 border border-t-transparent rounded-full animate-spin border-[#60A5FA]" />
+                          publishing
+                        </span>
+                      )}
+                      {post.status === 'published' && (
+                        <span className="bg-[#10B981]/15 text-[#34D399] px-2.5 py-0.5 rounded-full font-semibold uppercase font-mono tracking-wider text-[10px]">
+                          published
+                        </span>
+                      )}
+                      {post.status === 'failed' && (
+                        <span className="bg-[#EF4444]/15 text-[#F87171] px-2.5 py-0.5 rounded-full font-semibold uppercase font-mono tracking-wider text-[10px]">
+                          failed
+                        </span>
+                      )}
+
+                      {post.status === 'published' && post.liPostUrn && (
+                        <a
+                          href={`https://www.linkedin.com/feed/update/${post.liPostUrn}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[#34D399] hover:underline hover:text-[#10B981] flex items-center gap-1 font-semibold text-[11px] transition"
+                        >
+                          View Live Post ↗
+                        </a>
+                      )}
+
+                      {post.status === 'failed' && post.failReason && (
+                        <span
+                          className="text-[#F87171]/80 text-[11px] font-mono cursor-help underline decoration-dotted"
+                          title={post.failDetail || 'Click retry to publish again.'}
+                        >
+                          (Error: {post.failReason === 'auth' ? 'Auth Credentials' : post.failReason === 'rate_limited' ? 'Rate Limited' : 'LinkedIn Validation'})
+                        </span>
+                      )}
+
                       <span className="font-mono">
                         Updated {new Date(post.updatedAt).toLocaleDateString()}
                       </span>
@@ -139,18 +227,31 @@ export default function DashboardPage() {
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <Link
-                      href={`/app/editor?id=${post.id}`}
-                      className="px-3.5 py-1.5 bg-[#131D31] hover:bg-[#2563EB] text-[#E8EDF7] rounded-lg text-xs font-semibold border border-[rgba(148,171,255,0.15)] transition"
-                    >
-                      Edit
-                    </Link>
-                    <button
-                      onClick={(e) => handleDelete(post.id, e)}
-                      className="px-3.5 py-1.5 bg-transparent hover:bg-[#F87171]/10 text-[#F87171] rounded-lg text-xs font-semibold border border-[#F87171]/20 hover:border-[#F87171]/50 transition"
-                    >
-                      Delete
-                    </button>
+                    {post.status === 'failed' && (
+                      <button
+                        onClick={(e) => handleRetryPublish(post.id, e)}
+                        disabled={retryingIds[post.id]}
+                        className="px-3.5 py-1.5 bg-[#1E3A8A]/40 hover:bg-[#2563EB] text-[#4D8DFF] hover:text-white rounded-lg text-xs font-semibold border border-[#4D8DFF]/20 hover:border-transparent transition disabled:opacity-50"
+                      >
+                        {retryingIds[post.id] ? 'Retrying...' : 'Retry Publish'}
+                      </button>
+                    )}
+                    {post.status !== 'published' && post.status !== 'publishing' && (
+                      <Link
+                        href={`/app/editor?id=${post.id}`}
+                        className="px-3.5 py-1.5 bg-[#131D31] hover:bg-[#2563EB] text-[#E8EDF7] rounded-lg text-xs font-semibold border border-[rgba(148,171,255,0.15)] transition"
+                      >
+                        Edit
+                      </Link>
+                    )}
+                    {post.status !== 'publishing' && (
+                      <button
+                        onClick={(e) => handleDelete(post.id, e)}
+                        className="px-3.5 py-1.5 bg-transparent hover:bg-[#F87171]/10 text-[#F87171] rounded-lg text-xs font-semibold border border-[#F87171]/20 hover:border-[#F87171]/50 transition"
+                      >
+                        Delete
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}
