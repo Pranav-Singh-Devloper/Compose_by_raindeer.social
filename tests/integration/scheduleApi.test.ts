@@ -66,11 +66,11 @@ describe('Schedule API Routes Integration Tests', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(auth).mockResolvedValue({
+    vi.mocked(auth as unknown as () => Promise<{ user: { id: string } | null }>).mockResolvedValue({
       user: {
         id: testUser!.id,
       },
-    } as any);
+    });
   });
 
   it('should successfully schedule a draft post and store messageId and scheduledAt in DB', async () => {

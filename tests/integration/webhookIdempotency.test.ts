@@ -2,7 +2,7 @@ import '../../scripts/loadEnv';
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 import { db } from '../../lib/db/client';
 import { users, posts, linkedinConnections, auditLog } from '../../lib/db/schema';
-import { eq, and } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { encrypt } from '../../lib/crypto';
 import { POST } from '../../app/api/jobs/publish/route';
 import { NextRequest } from 'next/server';

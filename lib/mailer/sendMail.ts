@@ -8,7 +8,13 @@ export interface SendMailOptions {
   userId: string;
   to: string;
   template: 'post-failed' | 'reauth-nudge';
-  data: any;
+  data: {
+    postBody?: string;
+    reason?: string;
+    postId?: string;
+    daysRemaining?: number;
+    atRiskCount?: number;
+  };
 }
 
 /**
@@ -48,12 +54,12 @@ export async function sendMail({ userId, to, template, data }: SendMailOptions):
     let html = '';
 
     if (template === 'post-failed') {
-      const rendered = renderPostFailed(data);
+      const rendered = renderPostFailed(data as { postBody: string; reason: string; postId: string });
       subject = rendered.subject;
       text = rendered.text;
       html = rendered.html;
     } else if (template === 'reauth-nudge') {
-      const rendered = renderReauthNudge(data);
+      const rendered = renderReauthNudge(data as { daysRemaining: number; atRiskCount: number });
       subject = rendered.subject;
       text = rendered.text;
       html = rendered.html;
@@ -74,13 +80,14 @@ export async function sendMail({ userId, to, template, data }: SendMailOptions):
       action: 'mail_sent',
       meta: { to, template, messageId: info.messageId }
     });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error('SMTP Mailer Error:', err);
+    const msg = err instanceof Error ? err.message : String(err);
     try {
       await db.insert(auditLog).values({
         userId,
         action: 'mail_failed',
-        meta: { to, template, reason: String(err.message || err) }
+        meta: { to, template, reason: msg }
       });
     } catch (auditErr) {
       console.error('Failed to log mail failure to auditLog:', auditErr);

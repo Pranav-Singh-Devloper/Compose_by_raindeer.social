@@ -49,7 +49,7 @@ export async function POST(req: Request) {
     }
 
     // 2. Parse request payload
-    let bodyJson: any;
+    let bodyJson: unknown;
     try {
       bodyJson = JSON.parse(rawBody);
     } catch {
@@ -149,10 +149,11 @@ export async function POST(req: Request) {
       reason: result.reason,
       message: 'Terminal publishing error. Halting further retries.',
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error in publish webhook:', error);
+    const msg = error instanceof Error ? error.message : String(error);
     return NextResponse.json(
-      { error: 'Internal Server Error', detail: String(error.message || error) },
+      { error: 'Internal Server Error', detail: msg },
       { status: 500 }
     );
   }

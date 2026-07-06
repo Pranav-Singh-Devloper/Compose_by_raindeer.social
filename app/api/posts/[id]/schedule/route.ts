@@ -90,9 +90,10 @@ export async function POST(
     let messageId: string;
     try {
       messageId = await schedulePublish(postId, scheduledAt);
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
       return NextResponse.json(
-        { error: 'Failed to queue job with Upstash QStash.', detail: String(err.message || err) },
+        { error: 'Failed to queue job with Upstash QStash.', detail: msg },
         { status: 500 }
       );
     }
@@ -110,7 +111,7 @@ export async function POST(
           updatedAt: new Date(),
         })
         .where(and(eq(posts.id, postId), eq(posts.userId, userId)));
-    } catch (dbErr: any) {
+    } catch (dbErr: unknown) {
       // If DB update fails, attempt to rollback the QStash schedule
       await cancelSchedule(messageId);
       throw dbErr;
@@ -128,10 +129,11 @@ export async function POST(
       qstashMessageId: messageId,
       warning,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error in schedule POST route:', error);
+    const msg = error instanceof Error ? error.message : String(error);
     return NextResponse.json(
-      { error: 'Internal Server Error', detail: String(error.message || error) },
+      { error: 'Internal Server Error', detail: msg },
       { status: 500 }
     );
   }
@@ -193,10 +195,11 @@ export async function DELETE(
       .where(and(eq(posts.id, postId), eq(posts.userId, userId)));
 
     return NextResponse.json({ status: 'draft' });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error in schedule DELETE route:', error);
+    const msg = error instanceof Error ? error.message : String(error);
     return NextResponse.json(
-      { error: 'Internal Server Error', detail: String(error.message || error) },
+      { error: 'Internal Server Error', detail: msg },
       { status: 500 }
     );
   }

@@ -35,9 +35,11 @@ export async function cancelSchedule(messageId: string): Promise<void> {
   try {
     const client = getQStashClient();
     await client.messages.delete(messageId);
-  } catch (err: any) {
+  } catch (err: unknown) {
     // Treat 404 status as success (idempotent cancel)
-    if (err.status === 404 || String(err.message || err).includes('404')) {
+    const status = err && typeof err === 'object' && 'status' in err ? (err as { status: number }).status : undefined;
+    const msg = err instanceof Error ? err.message : String(err);
+    if (status === 404 || msg.includes('404')) {
       return;
     }
     throw err;

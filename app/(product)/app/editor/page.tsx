@@ -16,6 +16,7 @@ import {
 import { useMotionSafe } from '@/components/ui/MotionSafe';
 import Link from 'next/link';
 import AIStudio from '@/components/AIStudio';
+import { suggest } from '@/lib/schedule/besttime';
 
 export default function EditorPage() {
   const searchParams = useSearchParams();
@@ -37,6 +38,13 @@ export default function EditorPage() {
   const [publishUrn, setPublishUrn] = useState<string>('');
   const [publishCommentFailed, setPublishCommentFailed] = useState<boolean>(false);
   const [publishError, setPublishError] = useState<{ reason: string; detail?: string } | null>(null);
+
+  // Scheduling Modal States
+  const [isScheduleModalOpen, setIsScheduleModalOpen] = useState<boolean>(false);
+  const [scheduleDate, setScheduleDate] = useState<string>('');
+  const [isScheduling, setIsScheduling] = useState<boolean>(false);
+  const [scheduleWarning, setScheduleWarning] = useState<string | null>(null);
+  const [bestTimeSuggestions, setBestTimeSuggestions] = useState<import('@/lib/schedule/besttime').Suggestion[]>([]);
 
   // Custom states
   const [isAIStudioOpen, setIsAIStudioOpen] = useState<boolean>(true);
@@ -445,8 +453,33 @@ export default function EditorPage() {
     signIn('linkedin');
   };
 
-  const handleSchedule = async () => {
+  const handleSchedule = () => {
+    const userTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    const sugs = suggest(userTz, framework || 'default', new Date());
+    setBestTimeSuggestions(sugs);
+    setScheduleWarning(null);
+    setScheduleDate('');
+    setIsScheduleModalOpen(true);
+  };
+
+  const handleConfirmSchedule = async () => {
+    if (!scheduleDate) {
+      showToast('Please select a date and time.');
+      return;
+    }
+
+    const scheduledAt = new Date(scheduleDate);
+    const minFuture = new Date(Date.now() + 5 * 60 * 1000);
+    if (scheduledAt < minFuture) {
+      showToast('Scheduled time must be at least 5 minutes in the future.');
+      return;
+    }
+
+    setIsScheduling(true);
+    setScheduleWarning(null);
+
     try {
+      // 1. Auto-save current post content
       await fetch('/api/posts', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -459,10 +492,34 @@ export default function EditorPage() {
         }),
       });
       setSaveStatus('saved');
-    } catch {
-      setSaveStatus('error');
+
+      // 2. Schedule via API
+      const res = await fetch(`/api/posts/${postId}/schedule`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scheduledAt: scheduledAt.toISOString() }),
+      });
+
+      const data = await res.json();
+
+      if (res.ok && data.status === 'scheduled') {
+        if (data.warning === 'token_expires_first') {
+          setScheduleWarning("Your LinkedIn connection expires before this goes out — reconnect now or we'll remind you.");
+          showToast('Scheduled with connection warnings.');
+        } else {
+          showToast('Post scheduled successfully!');
+          setIsScheduleModalOpen(false);
+          router.push('/app'); // Redirect to dashboard
+        }
+      } else {
+        showToast(data.error || 'Failed to schedule post.');
+      }
+    } catch (err) {
+      showToast('An error occurred while scheduling.');
+      console.error(err);
+    } finally {
+      setIsScheduling(false);
     }
-    showToast('Draft saved! Scheduling is in Phase 3.');
   };
 
   // Keyboard shortcuts (Cmd/Ctrl + B, Cmd/Ctrl + I, Cmd/Ctrl + U, Cmd/Ctrl + Shift + X)
@@ -756,6 +813,108 @@ export default function EditorPage() {
       {toastMessage && (
         <div className="fixed bottom-6 left-1/2 transform -translate-x-1/2 bg-[#131D31] border border-[rgba(148,171,255,0.22)] px-4 py-2.5 rounded-lg shadow-2xl text-xs font-mono text-[#E8EDF7] z-50 animate-in fade-in slide-in-from-bottom-4 duration-200">
           {toastMessage}
+        </div>
+      )}
+
+      {/* Schedule Confirmation Modal */}
+      {isScheduleModalOpen && (
+        <div className="fixed inset-0 z-50 bg-[#070B14]/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-[#0D1524] border border-[rgba(148,171,255,0.15)] rounded-2xl w-full max-w-lg shadow-2xl animate-in fade-in zoom-in duration-200 text-[#E8EDF7] p-6 flex flex-col gap-5">
+            <div className="flex flex-col gap-1 border-b border-[rgba(148,171,255,0.08)] pb-4">
+              <h2 className="text-lg font-bold text-[#E8EDF7]">Schedule Publication</h2>
+              <p className="text-xs text-[#93A5C4]">Choose a recommended slot or specify your own time.</p>
+            </div>
+
+            {scheduleWarning && (
+              <div className="bg-[#FBBF24]/10 border border-[#FBBF24]/30 rounded-xl p-4 flex flex-col gap-2">
+                <span className="text-xs font-bold text-[#FBBF24]">⚠️ Connection Expiry Warning</span>
+                <p className="text-xs text-[#E8EDF7]/90 leading-relaxed">{scheduleWarning}</p>
+              </div>
+            )}
+
+            {!scheduleWarning && (
+              <>
+                {/* Heuristic suggestion chips */}
+                <div className="flex flex-col gap-2.5">
+                  <span className="text-xs font-bold text-[#93A5C4] uppercase tracking-wider">Recommended Times</span>
+                  <div className="flex flex-col gap-2">
+                    {bestTimeSuggestions.map((sug, idx) => {
+                      const localStr = new Date(sug.datetime).toLocaleString([], {
+                        weekday: 'short',
+                        month: 'short',
+                        day: 'numeric',
+                        hour: 'numeric',
+                        minute: '2-digit',
+                      });
+                      
+                      // Helper to convert Date to YYYY-MM-DDTHH:MM local string format
+                      const pad = (n: number) => String(n).padStart(2, '0');
+                      const d = new Date(sug.datetime);
+                      const localVal = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => setScheduleDate(localVal)}
+                          className="w-full text-left bg-[#131D31] hover:bg-[#1E3A8A]/20 border border-[rgba(148,171,255,0.10)] hover:border-[rgba(148,171,255,0.22)] rounded-xl p-3 flex flex-col gap-0.5 transition-all text-xs cursor-pointer group"
+                        >
+                          <span className="font-bold text-[#4D8DFF] group-hover:text-white">{localStr}</span>
+                          <span className="text-[10px] text-[#93A5C4]/70 group-hover:text-[#93A5C4]">{sug.reason}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Custom Picker */}
+                <div className="flex flex-col gap-2">
+                  <span className="text-xs font-bold text-[#93A5C4] uppercase tracking-wider">Or Choose Custom Time</span>
+                  <input
+                    type="datetime-local"
+                    value={scheduleDate}
+                    onChange={(e) => setScheduleDate(e.target.value)}
+                    className="w-full bg-[#131D31] border border-[rgba(148,171,255,0.10)] focus:border-[rgba(148,171,255,0.22)] rounded-xl p-3 text-sm text-[#E8EDF7] outline-none"
+                  />
+                </div>
+              </>
+            )}
+
+            {/* Footer Buttons */}
+            <div className="flex justify-end gap-3 border-t border-[rgba(148,171,255,0.08)] pt-4 mt-2">
+              {scheduleWarning ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsScheduleModalOpen(false);
+                    router.push('/app');
+                  }}
+                  className="px-6 py-2.5 bg-gradient-to-r from-[#1E40AF] to-[#3B82F6] hover:from-[#2563EB] hover:to-[#4D8DFF] rounded-lg text-xs font-bold text-white shadow-md transition cursor-pointer"
+                >
+                  Got it, view scheduled posts
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setIsScheduleModalOpen(false)}
+                    disabled={isScheduling}
+                    className="px-4 py-2 bg-[#131D31] hover:bg-[#131D31]/70 rounded-lg text-xs text-[#93A5C4] font-semibold border border-[rgba(148,171,255,0.10)] cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleConfirmSchedule}
+                    disabled={isScheduling}
+                    className="px-6 py-2.5 bg-gradient-to-r from-[#FBBF24]/80 to-[#D97706] hover:from-[#FBBF24] hover:to-[#F59E0B] text-[#070B14] rounded-lg text-xs font-bold shadow-md transition cursor-pointer disabled:opacity-50"
+                  >
+                    {isScheduling ? 'Scheduling...' : 'Confirm Schedule'}
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
         </div>
       )}
 
