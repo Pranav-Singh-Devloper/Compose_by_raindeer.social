@@ -71,14 +71,160 @@ export function format(text: string, style: 'bold' | 'italic' | 'boldItalic' | '
   return result.join('');
 }
 
-export function bold(text: string): string { return format(text, 'bold'); }
-export function italic(text: string): string { return format(text, 'italic'); }
-export function boldItalic(text: string): string { return format(text, 'boldItalic'); }
-export function monospace(text: string): string { return format(text, 'monospace'); }
+function isBoldChar(cp: number): boolean {
+  return (
+    (cp >= 119808 && cp <= 119833) ||
+    (cp >= 119834 && cp <= 119859) ||
+    (cp >= 120782 && cp <= 120791)
+  );
+}
 
-export function unformat(text: string): string {
+function isItalicChar(cp: number): boolean {
+  return cp === 8462 || (cp >= 119860 && cp <= 119885) || (cp >= 119886 && cp <= 119911);
+}
+
+function isBoldItalicChar(cp: number): boolean {
+  return (cp >= 119912 && cp <= 119937) || (cp >= 119938 && cp <= 119963);
+}
+
+function isMonospaceChar(cp: number): boolean {
+  return (
+    (cp >= 120432 && cp <= 120457) ||
+    (cp >= 120458 && cp <= 120483) ||
+    (cp >= 120822 && cp <= 120831)
+  );
+}
+
+export function bold(text: string): string {
+  let hasBold = false;
+  for (const char of text) {
+    const cp = char.codePointAt(0);
+    if (cp !== undefined && isBoldChar(cp)) {
+      hasBold = true;
+      break;
+    }
+  }
+  if (hasBold) {
+    const result: string[] = [];
+    for (const char of text) {
+      const cp = char.codePointAt(0);
+      if (cp !== undefined && isBoldChar(cp)) {
+        result.push(String.fromCodePoint(unmapChar(cp)));
+      } else {
+        result.push(char);
+      }
+    }
+    return result.join('');
+  }
+  return format(text, 'bold');
+}
+
+export function italic(text: string): string {
+  let hasItalic = false;
+  for (const char of text) {
+    const cp = char.codePointAt(0);
+    if (cp !== undefined && isItalicChar(cp)) {
+      hasItalic = true;
+      break;
+    }
+  }
+  if (hasItalic) {
+    const result: string[] = [];
+    for (const char of text) {
+      const cp = char.codePointAt(0);
+      if (cp !== undefined && isItalicChar(cp)) {
+        result.push(String.fromCodePoint(unmapChar(cp)));
+      } else {
+        result.push(char);
+      }
+    }
+    return result.join('');
+  }
+  return format(text, 'italic');
+}
+
+export function boldItalic(text: string): string {
+  let hasBoldItalic = false;
+  for (const char of text) {
+    const cp = char.codePointAt(0);
+    if (cp !== undefined && isBoldItalicChar(cp)) {
+      hasBoldItalic = true;
+      break;
+    }
+  }
+  if (hasBoldItalic) {
+    const result: string[] = [];
+    for (const char of text) {
+      const cp = char.codePointAt(0);
+      if (cp !== undefined && isBoldItalicChar(cp)) {
+        result.push(String.fromCodePoint(unmapChar(cp)));
+      } else {
+        result.push(char);
+      }
+    }
+    return result.join('');
+  }
+  return format(text, 'boldItalic');
+}
+
+export function monospace(text: string): string {
+  let hasMono = false;
+  for (const char of text) {
+    const cp = char.codePointAt(0);
+    if (cp !== undefined && isMonospaceChar(cp)) {
+      hasMono = true;
+      break;
+    }
+  }
+  if (hasMono) {
+    const result: string[] = [];
+    for (const char of text) {
+      const cp = char.codePointAt(0);
+      if (cp !== undefined && isMonospaceChar(cp)) {
+        result.push(String.fromCodePoint(unmapChar(cp)));
+      } else {
+        result.push(char);
+      }
+    }
+    return result.join('');
+  }
+  return format(text, 'monospace');
+}
+
+export function underline(text: string): string {
+  const hasUnderline = text.includes('\u0332');
+  if (hasUnderline) {
+    return text.replace(/\u0332/g, '');
+  }
   const result: string[] = [];
   for (const char of text) {
+    result.push(char);
+    if (char !== '\n' && char !== '\r' && char !== ' ' && char !== '\t' && char !== '\u2800') {
+      result.push('\u0332');
+    }
+  }
+  return result.join('');
+}
+
+export function strikethrough(text: string): string {
+  const hasStrikethrough = text.includes('\u0336');
+  if (hasStrikethrough) {
+    return text.replace(/\u0336/g, '');
+  }
+  const result: string[] = [];
+  for (const char of text) {
+    result.push(char);
+    if (char !== '\n' && char !== '\r' && char !== ' ' && char !== '\t' && char !== '\u2800') {
+      result.push('\u0336');
+    }
+  }
+  return result.join('');
+}
+
+export function unformat(text: string): string {
+  const cleanCombining = text.replace(/[\u0332\u0336]/g, '');
+  const result: string[] = [];
+  for (const char of cleanCombining) {
     const cp = char.codePointAt(0);
     if (cp !== undefined) {
       result.push(String.fromCodePoint(unmapChar(cp)));

@@ -3,7 +3,15 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Preview } from '@/components/Preview';
-import { bold, italic, boldItalic, monospace, BULLETS, LINE_SPACER } from '@/lib/formatter/unicode';
+import {
+  bold,
+  italic,
+  monospace,
+  underline,
+  strikethrough,
+  unformat,
+  LINE_SPACER,
+} from '@/lib/formatter/unicode';
 import { useMotionSafe } from '@/components/ui/MotionSafe';
 import Link from 'next/link';
 import AIStudio from '@/components/AIStudio';
@@ -13,6 +21,7 @@ export default function EditorPage() {
   const router = useRouter();
   const postId = searchParams.get('id');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const emojiPickerRef = useRef<HTMLDivElement>(null);
 
   const [text, setText] = useState<string>('');
   const [firstComment, setFirstComment] = useState<string>('');
@@ -20,6 +29,19 @@ export default function EditorPage() {
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'error' | 'idle'>('idle');
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const { reduceMotion } = useMotionSafe();
+
+  // Custom states
+  const [isAIStudioOpen, setIsAIStudioOpen] = useState<boolean>(true);
+  const [showEmojiPicker, setShowEmojiPicker] = useState<boolean>(false);
+  const [userInfo, setUserInfo] = useState<{ name: string; image?: string }>({
+    name: 'LinkedIn Member',
+  });
+  const [copied, setCopied] = useState<boolean>(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  // Undo/Redo History Stack
+  const [history, setHistory] = useState<string[]>(['']);
+  const [historyIndex, setHistoryIndex] = useState<number>(0);
 
   // Create new draft if no ID is provided
   useEffect(() => {
@@ -102,12 +124,26 @@ export default function EditorPage() {
     return () => clearTimeout(timer);
   }, [text, firstComment, framework, postId, isLoading, saveStatus]);
 
-  // Handle inputs by user, triggering saving status
-  const handleTextChange = (val: string) => {
+  // Helper to update text and push to history
+  const updateTextAndHistory = (val: string) => {
     setText(val);
     if (!isLoading) {
       setSaveStatus('saving');
     }
+
+    if (history[historyIndex] === val) return;
+    const newHistory = history.slice(0, historyIndex + 1);
+    newHistory.push(val);
+    if (newHistory.length > 100) {
+      newHistory.shift();
+    }
+    setHistory(newHistory);
+    setHistoryIndex(newHistory.length - 1);
+  };
+
+  // Handle inputs by user
+  const handleTextChange = (val: string) => {
+    updateTextAndHistory(val);
   };
 
   const handleCommentChange = (val: string) => {
@@ -118,28 +154,100 @@ export default function EditorPage() {
   };
 
   const handleInsertAI = (aiText: string, frameworkId: string) => {
-    setText(aiText);
     setFramework(frameworkId);
-    if (!isLoading) {
-      setSaveStatus('saving');
+    updateTextAndHistory(aiText);
+  };
+
+  // Close emoji picker on outside click
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (emojiPickerRef.current && !emojiPickerRef.current.contains(e.target as Node)) {
+        setShowEmojiPicker(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, []);
+
+  // Fetch session user details
+  useEffect(() => {
+    fetch('/api/auth/session')
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.user) {
+          setUserInfo({
+            name: data.user.name || 'LinkedIn Member',
+            image: data.user.image || undefined,
+          });
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleUndo = () => {
+    if (historyIndex > 0) {
+      const prevText = history[historyIndex - 1];
+      setHistoryIndex(historyIndex - 1);
+      setText(prevText);
+      if (!isLoading) {
+        setSaveStatus('saving');
+      }
     }
   };
 
-  // Helper: Apply formatting function to current textarea selection
+  const handleRedo = () => {
+    if (historyIndex < history.length - 1) {
+      const nextText = history[historyIndex + 1];
+      setHistoryIndex(historyIndex + 1);
+      setText(nextText);
+      if (!isLoading) {
+        setSaveStatus('saving');
+      }
+    }
+  };
+
+  const getWordAtPosition = (str: string, pos: number) => {
+    let start = pos;
+    const isWordChar = (char: string | undefined) => {
+      if (!char) return false;
+      return !/[\s\p{Punctuation}\p{Separator}]/u.test(char);
+    };
+
+    while (start > 0 && isWordChar(str[start - 1])) {
+      start--;
+    }
+    let end = pos;
+    while (end < str.length && isWordChar(str[end])) {
+      end++;
+    }
+    return { start, end };
+  };
+
+  // Helper: Apply formatting function to current textarea selection (or word under cursor)
   const applyFormatting = (formatFn: (s: string) => string) => {
     const textarea = textareaRef.current;
     if (!textarea) return;
 
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    const selection = text.substring(start, end);
+    let start = textarea.selectionStart;
+    let end = textarea.selectionEnd;
+    let selection = text.substring(start, end);
 
-    if (start === end) return; // Nothing selected
+    // If nothing is selected, attempt to format the word under the cursor
+    if (start === end) {
+      const boundary = getWordAtPosition(text, start);
+      if (boundary.start !== boundary.end) {
+        start = boundary.start;
+        end = boundary.end;
+        selection = text.substring(start, end);
+      }
+    }
+
+    if (start === end) return; // Still nothing selected/found
 
     const formatted = formatFn(selection);
     const newText = text.substring(0, start) + formatted + text.substring(end);
     
-    handleTextChange(newText);
+    updateTextAndHistory(newText);
 
     // Re-focus and set selection bounds
     setTimeout(() => {
@@ -157,7 +265,7 @@ export default function EditorPage() {
     const end = textarea.selectionEnd;
 
     const newText = text.substring(0, start) + insertText + text.substring(end);
-    handleTextChange(newText);
+    updateTextAndHistory(newText);
 
     setTimeout(() => {
       textarea.focus();
@@ -165,7 +273,130 @@ export default function EditorPage() {
     }, 0);
   };
 
-  // Keyboard shortcuts (Cmd/Ctrl + B, Cmd/Ctrl + I)
+  const handleClearFormatting = () => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    
+    if (start === end) {
+      const cleaned = unformat(text);
+      updateTextAndHistory(cleaned);
+      return;
+    }
+
+    const selection = text.substring(start, end);
+    const cleaned = unformat(selection);
+    const newText = text.substring(0, start) + cleaned + text.substring(end);
+    updateTextAndHistory(newText);
+
+    setTimeout(() => {
+      textarea.focus();
+      textarea.setSelectionRange(start, start + cleaned.length);
+    }, 0);
+  };
+
+  const formatList = (type: 'bullet' | 'number') => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    
+    if (start === end) {
+      let lineStart = start;
+      while (lineStart > 0 && text[lineStart - 1] !== '\n') {
+        lineStart--;
+      }
+      const lineText = text.substring(lineStart, start);
+      const cleanLine = lineText.replace(/^(•|▸|→|\d+\.)\s*/, '');
+      const prefix = type === 'bullet' ? '• ' : '1. ';
+      
+      const newText = text.substring(0, lineStart) + prefix + cleanLine + text.substring(start);
+      updateTextAndHistory(newText);
+      
+      setTimeout(() => {
+        textarea.focus();
+        textarea.setSelectionRange(lineStart + prefix.length + cleanLine.length, lineStart + prefix.length + cleanLine.length);
+      }, 0);
+      return;
+    }
+
+    const lines = text.substring(start, end).split('\n');
+    const formattedLines = lines.map((line, idx) => {
+      const cleanLine = line.replace(/^(•|▸|→|\d+\.)\s*/, '');
+      if (cleanLine.trim() === '') return line;
+      return type === 'bullet' ? `• ${cleanLine}` : `${idx + 1}. ${cleanLine}`;
+    });
+
+    const formatted = formattedLines.join('\n');
+    const newText = text.substring(0, start) + formatted + text.substring(end);
+    updateTextAndHistory(newText);
+
+    setTimeout(() => {
+      textarea.focus();
+      textarea.setSelectionRange(start, start + formatted.length);
+    }, 0);
+  };
+
+  const handleCopyText = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+      showToast('Copied to clipboard!');
+    } catch {
+      showToast('Failed to copy text');
+    }
+  };
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 3000);
+  };
+
+  const handlePostNow = async () => {
+    try {
+      await fetch('/api/posts', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: postId,
+          bodyRaw: text,
+          bodyFormatted: text,
+          firstComment: firstComment || null,
+          framework: framework,
+        }),
+      });
+      setSaveStatus('saved');
+    } catch {
+      setSaveStatus('error');
+    }
+    showToast('Draft saved! LinkedIn publishing is in Phase 2.');
+  };
+
+  const handleSchedule = async () => {
+    try {
+      await fetch('/api/posts', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: postId,
+          bodyRaw: text,
+          bodyFormatted: text,
+          firstComment: firstComment || null,
+          framework: framework,
+        }),
+      });
+      setSaveStatus('saved');
+    } catch {
+      setSaveStatus('error');
+    }
+    showToast('Draft saved! Scheduling is in Phase 3.');
+  };
+
+  // Keyboard shortcuts (Cmd/Ctrl + B, Cmd/Ctrl + I, Cmd/Ctrl + U, Cmd/Ctrl + Shift + X)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const isCmdOrCtrl = e.metaKey || e.ctrlKey;
@@ -177,6 +408,12 @@ export default function EditorPage() {
       } else if (e.key.toLowerCase() === 'i') {
         e.preventDefault();
         applyFormatting(italic);
+      } else if (e.key.toLowerCase() === 'u') {
+        e.preventDefault();
+        applyFormatting(underline);
+      } else if (e.shiftKey && e.key.toLowerCase() === 'x') {
+        e.preventDefault();
+        applyFormatting(strikethrough);
       }
     };
 
@@ -216,6 +453,17 @@ export default function EditorPage() {
           </div>
 
           <div className="flex items-center gap-4 text-sm">
+            <button
+              onClick={() => setIsAIStudioOpen(!isAIStudioOpen)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border border-[rgba(148,171,255,0.10)] transition-all ${
+                isAIStudioOpen
+                  ? 'bg-[#1E3A8A]/30 text-[#4D8DFF] border-[#4D8DFF]/30'
+                  : 'bg-[#131D31] text-[#93A5C4] hover:text-[#E8EDF7]'
+              }`}
+            >
+              {isAIStudioOpen ? 'Hide AI Studio' : 'Show AI Studio'}
+            </button>
+            <div className="w-[1px] h-4 bg-[rgba(148,171,255,0.10)]" />
             {saveStatus === 'saving' && (
               <span className="text-[#93A5C4] font-mono">Saving...</span>
             )}
@@ -229,91 +477,168 @@ export default function EditorPage() {
         </div>
 
         {/* Workspace Layout */}
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-8">
-          {/* Left panel: AI Studio */}
-          <div className="xl:col-span-4 flex flex-col gap-4">
-            <AIStudio onInsert={handleInsertAI} currentEditorText={text} />
-          </div>
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-8 items-start">
+          {/* Left panel: AI Studio (collapsible) */}
+          {isAIStudioOpen && (
+            <div className="xl:col-span-4 flex flex-col gap-4">
+              <AIStudio onInsert={handleInsertAI} currentEditorText={text} />
+            </div>
+          )}
 
           {/* Middle panel: Editor */}
-          <div className="xl:col-span-4 flex flex-col gap-4">
-            {/* Formatting Toolbar */}
-            <div className="bg-[#0D1524] border border-[rgba(148,171,255,0.10)] rounded-lg p-2 flex flex-wrap gap-2 text-sm">
-              <button
-                onClick={() => applyFormatting(bold)}
-                className="px-2.5 py-1 rounded bg-[#131D31] hover:bg-[#1E3A8A]/30 text-xs font-bold transition"
-                title="Bold (Cmd+B)"
-              >
-                𝐀
-              </button>
-              <button
-                onClick={() => applyFormatting(italic)}
-                className="px-2.5 py-1 rounded bg-[#131D31] hover:bg-[#1E3A8A]/30 text-xs italic transition"
-                title="Italic (Cmd+I)"
-              >
-                𝐴
-              </button>
-              <button
-                onClick={() => applyFormatting(boldItalic)}
-                className="px-2.5 py-1 rounded bg-[#131D31] hover:bg-[#1E3A8A]/30 text-xs font-bold italic transition"
-                title="Bold Italic"
-              >
-                𝑨
-              </button>
-              <button
-                onClick={() => applyFormatting(monospace)}
-                className="px-2.5 py-1 rounded bg-[#131D31] hover:bg-[#1E3A8A]/30 text-xs font-mono transition"
-                title="Monospace"
-              >
-                𝙰
-              </button>
-              <div className="w-[1px] bg-[rgba(148,171,255,0.10)] my-1" />
-              <button
-                onClick={() => insertAtCursor(BULLETS.bullet + ' ')}
-                className="px-2.5 py-1 rounded bg-[#131D31] hover:bg-[#1E3A8A]/30 text-xs transition"
-                title="Bullet point"
-              >
-                • Bullet
-              </button>
-              <button
-                onClick={() => insertAtCursor(BULLETS.triangle + ' ')}
-                className="px-2.5 py-1 rounded bg-[#131D31] hover:bg-[#1E3A8A]/30 text-xs transition"
-                title="Triangle bullet"
-              >
-                ▸ Triangle
-              </button>
-              <button
-                onClick={() => insertAtCursor(BULLETS.arrow + ' ')}
-                className="px-2.5 py-1 rounded bg-[#131D31] hover:bg-[#1E3A8A]/30 text-xs transition"
-                title="Arrow bullet"
-              >
-                → Arrow
-              </button>
-              <button
-                onClick={() => insertAtCursor(LINE_SPACER)}
-                className="px-2.5 py-1 rounded bg-[#131D31] hover:bg-[#1E3A8A]/30 text-xs transition font-mono"
-                title="Insert invisible line spacer"
-              >
-                [Spacer]
-              </button>
-            </div>
+          <div className={`${isAIStudioOpen ? 'xl:col-span-4' : 'xl:col-span-6'} flex flex-col gap-4`}>
+            {/* Integrated Editor Box */}
+            <div className="flex flex-col bg-[#0D1524] border border-[rgba(148,171,255,0.10)] rounded-xl focus-within:border-[rgba(148,171,255,0.22)] transition overflow-hidden">
+              {/* Integrated Toolbar */}
+              <div className="bg-[#131D31]/40 border-b border-[rgba(148,171,255,0.10)] p-2 flex flex-wrap items-center gap-1 text-sm select-none">
+                {/* Bold */}
+                <button
+                  onClick={() => applyFormatting(bold)}
+                  className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#1E3A8A]/30 text-xs font-bold transition text-[#E8EDF7]"
+                  title="Bold (Cmd+B)"
+                >
+                  𝐁
+                </button>
+                {/* Italic */}
+                <button
+                  onClick={() => applyFormatting(italic)}
+                  className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#1E3A8A]/30 text-xs italic transition text-[#E8EDF7]"
+                  title="Italic (Cmd+I)"
+                >
+                  𝘐
+                </button>
+                {/* Underline */}
+                <button
+                  onClick={() => applyFormatting(underline)}
+                  className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#1E3A8A]/30 text-xs underline transition text-[#E8EDF7]"
+                  title="Underline (Cmd+U)"
+                >
+                  U̲
+                </button>
+                {/* Strikethrough */}
+                <button
+                  onClick={() => applyFormatting(strikethrough)}
+                  className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#1E3A8A]/30 text-xs line-through transition text-[#E8EDF7]"
+                  title="Strikethrough (Cmd+Shift+X)"
+                >
+                  S̶
+                </button>
+                {/* Monospace */}
+                <button
+                  onClick={() => applyFormatting(monospace)}
+                  className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#1E3A8A]/30 text-xs font-mono transition text-[#E8EDF7]"
+                  title="Monospace"
+                >
+                  𝙼
+                </button>
+                
+                <div className="w-[1px] h-5 bg-[rgba(148,171,255,0.10)] mx-1" />
+                
+                {/* Emojis */}
+                <div className="relative" ref={emojiPickerRef}>
+                  <button
+                    onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+                    className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#1E3A8A]/30 text-xs transition"
+                    title="Insert emoji"
+                  >
+                    😃
+                  </button>
+                  {showEmojiPicker && (
+                    <div className="absolute z-50 bottom-full mb-2 left-0 bg-[#131D31] border border-[rgba(148,171,255,0.22)] rounded-lg p-2 grid grid-cols-5 gap-1.5 shadow-2xl">
+                      {['🚀', '🔥', '💡', '👏', '👇', '📝', '📈', '🎯', '🤝', '🤖', '💻', '🌟', '✅', '👀', '📌'].map((emoji) => (
+                        <button
+                          key={emoji}
+                          onClick={() => {
+                            insertAtCursor(emoji);
+                            setShowEmojiPicker(false);
+                          }}
+                          className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#1E3A8A]/40 text-base transition"
+                        >
+                          {emoji}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                
+                {/* Clear formatting */}
+                <button
+                  onClick={handleClearFormatting}
+                  className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#1E3A8A]/30 text-xs transition"
+                  title="Clear formatting"
+                >
+                  🧹
+                </button>
 
-            {/* Input area */}
-            <div className="flex flex-col gap-2 bg-[#0D1524] border border-[rgba(148,171,255,0.10)] rounded-lg p-4 focus-within:border-[rgba(148,171,255,0.22)] transition">
-              <textarea
-                ref={textareaRef}
-                value={text}
-                onChange={(e) => handleTextChange(e.target.value)}
-                placeholder="Write your LinkedIn post here... Select text to apply formatting."
-                className="bg-transparent border-none outline-none resize-y min-h-[300px] w-full text-base font-sans text-[#E8EDF7] placeholder-[#93A5C4]/50"
-              />
-              
-              {/* Character Counter */}
-              <div className="flex justify-between items-center border-t border-[rgba(148,171,255,0.10)] pt-2 text-xs font-mono text-[#93A5C4]">
-                <span>Unicode code points</span>
-                <span className={charCount > 3000 ? 'text-[#F87171] font-bold' : ''}>
-                  {charCount.toLocaleString()} / 3,000
-                </span>
+                <div className="w-[1px] h-5 bg-[rgba(148,171,255,0.10)] mx-1" />
+
+                {/* Undo */}
+                <button
+                  onClick={handleUndo}
+                  disabled={historyIndex <= 0}
+                  className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#1E3A8A]/30 text-xs transition disabled:opacity-30 disabled:hover:bg-transparent"
+                  title="Undo"
+                >
+                  ↩
+                </button>
+                {/* Redo */}
+                <button
+                  onClick={handleRedo}
+                  disabled={historyIndex >= history.length - 1}
+                  className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#1E3A8A]/30 text-xs transition disabled:opacity-30 disabled:hover:bg-transparent"
+                  title="Redo"
+                >
+                  ↪
+                </button>
+
+                <div className="w-[1px] h-5 bg-[rgba(148,171,255,0.10)] mx-1" />
+
+                {/* Bullet list */}
+                <button
+                  onClick={() => formatList('bullet')}
+                  className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#1E3A8A]/30 text-xs transition"
+                  title="Bullet list"
+                >
+                  •⦙
+                </button>
+                {/* Numbered list */}
+                <button
+                  onClick={() => formatList('number')}
+                  className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#1E3A8A]/30 text-xs transition"
+                  title="Numbered list"
+                >
+                  1.⦙
+                </button>
+
+                <div className="w-[1px] h-5 bg-[rgba(148,171,255,0.10)] mx-1" />
+
+                {/* Spacer */}
+                <button
+                  onClick={() => insertAtCursor(LINE_SPACER)}
+                  className="px-2 h-8 flex items-center justify-center rounded hover:bg-[#1E3A8A]/30 text-[10px] font-mono transition text-[#93A5C4]"
+                  title="Insert invisible line spacer (Braille blank)"
+                >
+                  [Spacer]
+                </button>
+              </div>
+
+              {/* Textarea Input area */}
+              <div className="p-4 flex flex-col gap-2">
+                <textarea
+                  ref={textareaRef}
+                  value={text}
+                  onChange={(e) => handleTextChange(e.target.value)}
+                  placeholder="Write your LinkedIn post here... Select text or double-click words to apply styles."
+                  className="bg-transparent border-none outline-none resize-y min-h-[350px] w-full text-base font-sans text-[#E8EDF7] placeholder-[#93A5C4]/40"
+                />
+                
+                {/* Character Counter */}
+                <div className="flex justify-between items-center border-t border-[rgba(148,171,255,0.10)] pt-2 text-[10px] font-mono text-[#93A5C4]">
+                  <span>Unicode code points</span>
+                  <span className={charCount > 3000 ? 'text-[#F87171] font-bold' : ''}>
+                    {charCount.toLocaleString()} / 3,000
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -327,15 +652,43 @@ export default function EditorPage() {
                 className="bg-[#131D31] border border-[rgba(148,171,255,0.10)] focus:border-[rgba(148,171,255,0.22)] outline-none rounded-lg p-3 text-sm resize-none h-20 text-[#E8EDF7] placeholder-[#93A5C4]/40"
               />
             </div>
+
+            {/* Action Bar */}
+            <div className="grid grid-cols-3 gap-4">
+              <button
+                onClick={handleCopyText}
+                className="px-4 py-2.5 bg-[#131D31] hover:bg-[#1E3A8A]/30 border border-[rgba(148,171,255,0.10)] hover:border-[rgba(148,171,255,0.22)] text-xs font-semibold rounded-lg transition text-[#E8EDF7]"
+              >
+                {copied ? 'Copied!' : 'Copy text'}
+              </button>
+              <button
+                onClick={handleSchedule}
+                className="px-4 py-2.5 bg-[#FBBF24]/10 hover:bg-[#FBBF24]/20 border border-[#FBBF24]/30 text-xs font-semibold rounded-lg transition text-[#FBBF24]"
+              >
+                Schedule
+              </button>
+              <button
+                onClick={handlePostNow}
+                className="px-4 py-2.5 bg-gradient-to-r from-[#1E40AF] to-[#3B82F6] hover:from-[#2563EB] hover:to-[#4D8DFF] text-xs font-bold rounded-lg transition text-white"
+              >
+                Post now
+              </button>
+            </div>
           </div>
 
           {/* Right panel: Preview */}
-          <div className="xl:col-span-4 flex flex-col gap-4">
-            <h2 className="text-sm font-semibold text-[#93A5C4] uppercase tracking-wider">Live LinkedIn Preview</h2>
-            <Preview text={text} />
+          <div className={`${isAIStudioOpen ? 'xl:col-span-4' : 'xl:col-span-6'} flex flex-col gap-4`}>
+            <Preview text={text} userName={userInfo.name} avatarUrl={userInfo.image} />
           </div>
         </div>
       </div>
+
+      {/* Floating Toast Notification */}
+      {toastMessage && (
+        <div className="fixed bottom-6 left-1/2 transform -translate-x-1/2 bg-[#131D31] border border-[rgba(148,171,255,0.22)] px-4 py-2.5 rounded-lg shadow-2xl text-xs font-mono text-[#E8EDF7] z-50 animate-in fade-in slide-in-from-bottom-4 duration-200">
+          {toastMessage}
+        </div>
+      )}
     </div>
   );
 }

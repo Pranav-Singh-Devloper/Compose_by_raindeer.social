@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { LINKEDIN_PREVIEW_THEMES, LINKEDIN_DEVICE_CONFIGS } from '@/lib/preview/constants';
 import { measureFold } from '@/lib/preview/measure';
 import { useMotionSafe } from '@/components/ui/MotionSafe';
+import { Smartphone, Monitor, Sun, Moon } from 'lucide-react';
 
 interface PreviewProps {
   text: string;
@@ -48,33 +49,45 @@ export const Preview: React.FC<PreviewProps> = ({
     <div className="flex flex-col gap-4 w-full">
       {/* Controls toolbar */}
       <div className="flex justify-between items-center bg-[#0D1524] border border-[rgba(148,171,255,0.10)] p-3 rounded-lg text-sm text-[#93A5C4]">
-        <div className="flex gap-2">
-          <button
-            onClick={() => { setDevice('desktop'); setIsExpanded(false); }}
-            className={`px-3 py-1.5 rounded transition ${device === 'desktop' ? 'bg-[#2563EB] text-[#E8EDF7]' : 'hover:text-[#E8EDF7]'}`}
-          >
-            Desktop
-          </button>
-          <button
-            onClick={() => { setDevice('mobile'); setIsExpanded(false); }}
-            className={`px-3 py-1.5 rounded transition ${device === 'mobile' ? 'bg-[#2563EB] text-[#E8EDF7]' : 'hover:text-[#E8EDF7]'}`}
-          >
-            Mobile
-          </button>
-        </div>
-
-        <div className="flex items-center gap-4">
+        <span className="font-semibold text-[#E8EDF7] font-sans">Post Preview</span>
+        <div className="flex items-center gap-2">
+          {/* Theme toggle */}
           <button
             onClick={toggleTheme}
-            className="px-3 py-1.5 rounded bg-[#131D31] hover:text-[#E8EDF7] border border-[rgba(148,171,255,0.22)] transition"
+            className="p-1.5 rounded hover:bg-[#1E3A8A]/30 text-[#93A5C4] hover:text-[#E8EDF7] transition"
+            title={theme === 'light' ? 'Switch to Dark Preview' : 'Switch to Light Preview'}
           >
-            Preview Theme: {theme === 'light' ? 'Light' : 'Dark'}
+            {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+          </button>
+          
+          <div className="w-[1px] h-4 bg-[rgba(148,171,255,0.10)] mx-1" />
+          
+          {/* Device selectors */}
+          <button
+            onClick={() => { setDevice('mobile'); setIsExpanded(false); }}
+            className={`p-1.5 rounded transition ${device === 'mobile' ? 'bg-[#1E3A8A]/40 text-[#4D8DFF] border border-[#4D8DFF]/30' : 'text-[#93A5C4] hover:text-[#E8EDF7]'}`}
+            title="Mobile preview"
+          >
+            <Smartphone className="w-4 h-4" />
+          </button>
+          <button
+            onClick={() => { setDevice('desktop'); setIsExpanded(false); }}
+            className={`p-1.5 rounded transition ${device === 'desktop' ? 'bg-[#1E3A8A]/40 text-[#4D8DFF] border border-[#4D8DFF]/30' : 'text-[#93A5C4] hover:text-[#E8EDF7]'}`}
+            title="Desktop preview"
+          >
+            <Monitor className="w-4 h-4" />
           </button>
         </div>
       </div>
 
       {/* Preview Device Wrapper */}
-      <div className="flex justify-center items-start p-6 bg-[#070B14] border border-[rgba(148,171,255,0.10)] rounded-xl overflow-hidden min-h-[400px]">
+      <div 
+        style={{
+          backgroundColor: themeColors.canvas,
+          transition: reduceMotion ? 'none' : 'background-color 0.25s cubic-bezier(0.22, 1, 0.36, 1)',
+        }}
+        className="flex justify-center items-start p-6 border border-[rgba(148,171,255,0.10)] rounded-xl overflow-hidden min-h-[400px]"
+      >
         {/* Frame container */}
         <div
           style={{
@@ -100,16 +113,16 @@ export const Preview: React.FC<PreviewProps> = ({
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
                   ) : (
-                    <div className="w-full h-full bg-neutral-400 flex items-center justify-center text-white font-bold">
+                    <div className="w-full h-full bg-neutral-400 flex items-center justify-center text-white font-bold text-sm">
                       {userName[0]}
                     </div>
                   )}
                 </div>
 
-                <div className="flex flex-col">
+                <div className="flex flex-col text-left">
                   <span className="font-semibold text-sm leading-tight">{userName}</span>
-                  <span style={{ color: themeColors.text2 }} className="text-[11px] leading-tight">
-                    Author · Now
+                  <span style={{ color: themeColors.text2 }} className="text-[11px] leading-tight mt-0.5">
+                    LinkedIn Member · Now · 🌐
                   </span>
                 </div>
               </div>
@@ -134,7 +147,7 @@ export const Preview: React.FC<PreviewProps> = ({
               }}
               className="text-left"
             >
-              {displayPostText}
+              {displayPostText || <span className="text-gray-400 italic">Start writing and your post will appear here...</span>}
               {truncated && !isExpanded && (
                 <button
                   onClick={() => setIsExpanded(true)}
@@ -161,17 +174,17 @@ export const Preview: React.FC<PreviewProps> = ({
 
             {/* Footer Divider / Interaction Bar */}
             <div style={{ borderColor: themeColors.divider }} className="border-t pt-2 flex justify-around text-xs font-semibold select-none mt-2">
-              <span style={{ color: themeColors.text2 }} className="flex items-center gap-1 p-2 rounded cursor-pointer transition">
-                Like
+              <span style={{ color: themeColors.text2 }} className="flex items-center gap-1 p-2 rounded cursor-pointer hover:bg-neutral-500/10 transition">
+                👍 Like
               </span>
-              <span style={{ color: themeColors.text2 }} className="flex items-center gap-1 p-2 rounded cursor-pointer transition">
-                Comment
+              <span style={{ color: themeColors.text2 }} className="flex items-center gap-1 p-2 rounded cursor-pointer hover:bg-neutral-500/10 transition">
+                💬 Comment
               </span>
-              <span style={{ color: themeColors.text2 }} className="flex items-center gap-1 p-2 rounded cursor-pointer transition">
-                Repost
+              <span style={{ color: themeColors.text2 }} className="flex items-center gap-1 p-2 rounded cursor-pointer hover:bg-neutral-500/10 transition">
+                🔁 Repost
               </span>
-              <span style={{ color: themeColors.text2 }} className="flex items-center gap-1 p-2 rounded cursor-pointer transition">
-                Send
+              <span style={{ color: themeColors.text2 }} className="flex items-center gap-1 p-2 rounded cursor-pointer hover:bg-neutral-500/10 transition">
+                📨 Send
               </span>
             </div>
           </div>

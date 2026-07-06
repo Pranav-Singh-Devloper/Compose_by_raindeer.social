@@ -1,5 +1,16 @@
 import { describe, it, expect } from 'vitest';
-import { bold, italic, boldItalic, monospace, unformat, styledRatio, BULLETS, LINE_SPACER } from './unicode';
+import {
+  bold,
+  italic,
+  boldItalic,
+  monospace,
+  underline,
+  strikethrough,
+  unformat,
+  styledRatio,
+  BULLETS,
+  LINE_SPACER,
+} from './unicode';
 
 describe('Unicode Formatter', () => {
   it('should format bold style and unformat back correctly', () => {
@@ -9,11 +20,25 @@ describe('Unicode Formatter', () => {
     expect(unformat(styled)).toBe(text);
   });
 
+  it('should toggle bold style off when applied twice', () => {
+    const text = 'Hello';
+    const styled = bold(text);
+    const toggledBack = bold(styled);
+    expect(toggledBack).toBe(text);
+  });
+
   it('should format italic style (including h) and unformat back correctly', () => {
     const text = 'hello';
     const styled = italic(text);
     expect(styled).not.toBe(text);
     expect(unformat(styled)).toBe(text);
+  });
+
+  it('should toggle italic style off when applied twice', () => {
+    const text = 'hello';
+    const styled = italic(text);
+    const toggledBack = italic(styled);
+    expect(toggledBack).toBe(text);
   });
 
   it('should format boldItalic style and unformat back correctly', () => {
@@ -28,6 +53,26 @@ describe('Unicode Formatter', () => {
     const styled = monospace(text);
     expect(styled).not.toBe(text);
     expect(unformat(styled)).toBe(text);
+  });
+
+  it('should format underline and toggle it back correctly', () => {
+    const text = 'underlined text';
+    const styled = underline(text);
+    expect(styled).toContain('\u0332');
+    expect(unformat(styled)).toBe(text);
+    
+    const toggledBack = underline(styled);
+    expect(toggledBack).toBe(text);
+  });
+
+  it('should format strikethrough and toggle it back correctly', () => {
+    const text = 'strikethrough text';
+    const styled = strikethrough(text);
+    expect(styled).toContain('\u0336');
+    expect(unformat(styled)).toBe(text);
+    
+    const toggledBack = strikethrough(styled);
+    expect(toggledBack).toBe(text);
   });
 
   it('should preserve emojis and special characters', () => {
