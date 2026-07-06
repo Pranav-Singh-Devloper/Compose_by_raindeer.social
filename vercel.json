@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/token-nudge",
+      "schedule": "0 0 * * *"
+    }
+  ]
+}

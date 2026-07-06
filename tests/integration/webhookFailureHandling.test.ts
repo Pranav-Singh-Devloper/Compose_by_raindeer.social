@@ -2,28 +2,38 @@ import '../../scripts/loadEnv';
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 import { db } from '../../lib/db/client';
 import { users, posts, linkedinConnections, auditLog } from '../../lib/db/schema';
-import { eq, and } from 'drizzle-orm';
+import { eq, and, or, like } from 'drizzle-orm';
 import { encrypt } from '../../lib/crypto';
-import { POST } from '../../app/api/jobs/publish/route';
 import { NextRequest } from 'next/server';
 
+const { mockSendMail } = vi.hoisted(() => {
+  return { mockSendMail: vi.fn().mockResolvedValue({ messageId: 'test_mail_123' }) };
+});
+
 vi.mock('nodemailer', () => {
-  const sendMailMock = vi.fn().mockResolvedValue({ messageId: 'test_mail_123' });
   return {
     default: {
       createTransport: vi.fn().mockImplementation(() => ({
-        sendMail: sendMailMock,
+        sendMail: mockSendMail,
       })),
     },
   };
 });
 
-import nodemailer from 'nodemailer';
+import { POST } from '../../app/api/jobs/publish/route';
 
 describe('Webhook Failure Handling: Transient vs Terminal', () => {
   let testUser: typeof users.$inferSelect | null = null;
 
   beforeAll(async () => {
+    // Clean up potential leftovers
+    await db.delete(users).where(
+      or(
+        like(users.email, 'fail-handler@test.com'),
+        like(users.liSub, 'test-sub-fail-hndl-%')
+      )
+    );
+
     const [user] = await db
       .insert(users)
       .values({
@@ -111,8 +121,7 @@ describe('Webhook Failure Handling: Transient vs Terminal', () => {
       MAIL_FROM: 'notify@raindeer.social',
     };
 
-    const sendMailMock = vi.mocked(nodemailer.createTransport().sendMail);
-    sendMailMock.mockClear();
+    mockSendMail.mockClear();
 
     const [post] = await db
       .insert(posts)
@@ -151,7 +160,7 @@ describe('Webhook Failure Handling: Transient vs Terminal', () => {
       expect(data.reason).toBe('auth');
 
       // Verify email was sent via nodemailer mock
-      expect(sendMailMock).toHaveBeenCalledTimes(1);
+      expect(mockSendMail).toHaveBeenCalledTimes(1);
 
       // Verify DB post state
       const [updatedPost] = await db.select().from(posts).where(eq(posts.id, post.id)).limit(1);
@@ -172,7 +181,7 @@ describe('Webhook Failure Handling: Transient vs Terminal', () => {
       expect(mailLog).toBeDefined();
 
       // Trigger webhook a second time (Replay terminal failure) with a NEW Request object
-      sendMailMock.mockClear();
+      mockSendMail.mockClear();
       const replayReq = new NextRequest('http://localhost:3000/api/jobs/publish', {
         method: 'POST',
         body: JSON.stringify({ postId: post.id }),
@@ -185,7 +194,7 @@ describe('Webhook Failure Handling: Transient vs Terminal', () => {
       expect(replayData.message).toContain('Idempotent no-op');
 
       // Verify no second email was sent
-      expect(sendMailMock).not.toHaveBeenCalled();
+      expect(mockSendMail).not.toHaveBeenCalled();
     } finally {
       global.fetch = originalFetch;
       process.env = originalEnv;
