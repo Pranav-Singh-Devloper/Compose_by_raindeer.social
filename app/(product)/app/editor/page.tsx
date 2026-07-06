@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
+import { signIn } from 'next-auth/react';
 import { Preview } from '@/components/Preview';
 import {
   bold,
@@ -29,6 +30,13 @@ export default function EditorPage() {
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'error' | 'idle'>('idle');
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const { reduceMotion } = useMotionSafe();
+
+  // Publish Modal States
+  const [isPublishModalOpen, setIsPublishModalOpen] = useState<boolean>(false);
+  const [publishStatus, setPublishStatus] = useState<'idle' | 'publishing' | 'success' | 'failed'>('idle');
+  const [publishUrn, setPublishUrn] = useState<string>('');
+  const [publishCommentFailed, setPublishCommentFailed] = useState<boolean>(false);
+  const [publishError, setPublishError] = useState<{ reason: string; detail?: string } | null>(null);
 
   // Custom states
   const [isAIStudioOpen, setIsAIStudioOpen] = useState<boolean>(true);
@@ -357,6 +365,8 @@ export default function EditorPage() {
   };
 
   const handlePostNow = async () => {
+    // Autosave first
+    setSaveStatus('saving');
     try {
       await fetch('/api/posts', {
         method: 'PUT',
@@ -373,7 +383,66 @@ export default function EditorPage() {
     } catch {
       setSaveStatus('error');
     }
-    showToast('Draft saved! LinkedIn publishing is in Phase 2.');
+
+    // Reset and open modal
+    setPublishStatus('idle');
+    setPublishUrn('');
+    setPublishCommentFailed(false);
+    setPublishError(null);
+    setIsPublishModalOpen(true);
+  };
+
+  const handleConfirmPublish = async () => {
+    setPublishStatus('publishing');
+    setPublishError(null);
+
+    // Save final details
+    try {
+      await fetch('/api/posts', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: postId,
+          bodyRaw: text,
+          bodyFormatted: text,
+          firstComment: firstComment || null,
+          framework: framework,
+        }),
+      });
+      setSaveStatus('saved');
+    } catch {
+      // ignore auto-save failure on confirm, proceed with publish
+    }
+
+    try {
+      const res = await fetch(`/api/posts/${postId}/publish`, {
+        method: 'POST',
+      });
+
+      const data = await res.json();
+
+      if (res.ok && data.status === 'published') {
+        setPublishStatus('success');
+        setPublishUrn(data.urn);
+        setPublishCommentFailed(data.commentFailed || false);
+      } else {
+        setPublishStatus('failed');
+        setPublishError({
+          reason: data.reason || 'unknown',
+          detail: data.detail || data.error || 'Failed to publish post.',
+        });
+      }
+    } catch (err: any) {
+      setPublishStatus('failed');
+      setPublishError({
+        reason: 'unknown',
+        detail: String(err),
+      });
+    }
+  };
+
+  const handleReconnect = () => {
+    signIn('linkedin');
   };
 
   const handleSchedule = async () => {
@@ -687,6 +756,214 @@ export default function EditorPage() {
       {toastMessage && (
         <div className="fixed bottom-6 left-1/2 transform -translate-x-1/2 bg-[#131D31] border border-[rgba(148,171,255,0.22)] px-4 py-2.5 rounded-lg shadow-2xl text-xs font-mono text-[#E8EDF7] z-50 animate-in fade-in slide-in-from-bottom-4 duration-200">
           {toastMessage}
+        </div>
+      )}
+
+      {/* Publish Confirmation Modal */}
+      {isPublishModalOpen && (
+        <div className="fixed inset-0 z-50 bg-[#070B14]/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-[#0D1524] border border-[rgba(148,171,255,0.15)] rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto flex flex-col shadow-2xl animate-in fade-in zoom-in duration-200 text-[#E8EDF7]">
+            {/* Modal Header */}
+            <div className="flex justify-between items-center border-b border-[rgba(148,171,255,0.10)] p-5">
+              <h2 className="text-lg font-bold tracking-tight text-[#E8EDF7]">
+                Publish to LinkedIn
+              </h2>
+              {publishStatus !== 'publishing' && (
+                <button
+                  onClick={() => setIsPublishModalOpen(false)}
+                  className="text-[#93A5C4] hover:text-[#E8EDF7] transition-all font-bold text-lg cursor-pointer"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-6 flex flex-col gap-5">
+              {publishStatus === 'idle' && (
+                <>
+                  <div className="flex flex-col gap-2">
+                    <span className="text-xs font-semibold text-[#93A5C4] uppercase tracking-wider">
+                      Previewing post
+                    </span>
+                    <div className="border border-[rgba(148,171,255,0.10)] rounded-xl overflow-hidden pointer-events-none scale-95 origin-top mb-[-1.5rem]">
+                      <Preview text={text} userName={userInfo.name} avatarUrl={userInfo.image} />
+                    </div>
+                  </div>
+
+                  {firstComment && (
+                    <div className="bg-[#131D31]/40 border border-[rgba(148,171,255,0.08)] rounded-lg p-3.5 flex flex-col gap-1.5 mt-2">
+                      <span className="text-xs font-semibold text-[#93A5C4] uppercase tracking-wider flex items-center gap-1.5">
+                        💬 Auto-Comment Enabled
+                      </span>
+                      <p className="text-sm text-[#E8EDF7] font-mono break-all line-clamp-2">
+                        {firstComment}
+                      </p>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {publishStatus === 'publishing' && (
+                <div className="flex flex-col items-center justify-center gap-4 py-12">
+                  <div className="w-12 h-12 border-4 border-[#3B82F6] border-t-transparent rounded-full animate-spin" />
+                  <div className="flex flex-col items-center gap-1.5 text-center">
+                    <h3 className="font-semibold text-[#E8EDF7]">Publishing now...</h3>
+                    <p className="text-xs text-[#93A5C4]">
+                      Sending your post to LinkedIn. This may take a few seconds.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {publishStatus === 'success' && (
+                <div className="flex flex-col gap-6 items-center py-6 text-center">
+                  <div className="w-16 h-16 bg-[#10B981]/10 text-[#10B981] rounded-full flex items-center justify-center text-3xl font-bold border border-[#10B981]/20">
+                    ✓
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <h3 className="text-lg font-bold text-[#E8EDF7]">Successfully Published!</h3>
+                    <p className="text-sm text-[#93A5C4]">
+                      Your post is now live on LinkedIn.
+                    </p>
+                  </div>
+
+                  <a
+                    href={`https://www.linkedin.com/feed/update/${publishUrn}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-6 py-2.5 bg-gradient-to-r from-[#10B981] to-[#059669] hover:from-[#34D399] hover:to-[#10B981] rounded-lg text-sm font-bold text-white shadow-md hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center gap-2"
+                  >
+                    🚀 View Post on LinkedIn ↗
+                  </a>
+
+                  {publishCommentFailed && (
+                    <div className="w-full bg-[#EF4444]/10 border border-[#EF4444]/20 rounded-xl p-4 flex flex-col gap-3 text-left">
+                      <div className="flex flex-col gap-1">
+                        <span className="text-sm font-semibold text-[#F87171]">
+                          ⚠️ Auto-Comment Failed
+                        </span>
+                        <p className="text-xs text-[#93A5C4]">
+                          The post succeeded but we couldn't automatically publish the first comment. Copy it below to paste it manually.
+                        </p>
+                      </div>
+                      <div className="relative">
+                        <textarea
+                          readOnly
+                          value={firstComment}
+                          className="w-full bg-[#131D31] border border-[rgba(148,171,255,0.10)] rounded-lg p-2.5 text-xs text-[#E8EDF7] font-mono h-16 resize-none"
+                        />
+                        <button
+                          onClick={async () => {
+                            await navigator.clipboard.writeText(firstComment);
+                            showToast('Comment copied to clipboard!');
+                          }}
+                          className="absolute right-2.5 bottom-2.5 px-3 py-1 bg-[#1E3A8A]/40 text-[#4D8DFF] hover:bg-[#1E3A8A]/70 text-[10px] font-bold rounded border border-[#4D8DFF]/20 transition cursor-pointer"
+                        >
+                          Copy Comment
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {publishStatus === 'failed' && publishError && (
+                <div className="flex flex-col gap-5 py-4 text-left">
+                  <div className="flex items-center gap-4 border-b border-[rgba(148,171,255,0.08)] pb-4">
+                    <div className="w-12 h-12 bg-[#EF4444]/10 text-[#EF4444] rounded-full flex items-center justify-center text-xl font-bold border border-[#EF4444]/20 flex-shrink-0">
+                      ✕
+                    </div>
+                    <div className="flex flex-col gap-0.5">
+                      <h3 className="font-bold text-[#E8EDF7]">Publishing Failed</h3>
+                      <p className="text-xs text-[#F87171]">
+                        {publishError.reason === 'auth'
+                          ? 'Authentication required. Please reconnect your account.'
+                          : publishError.reason === 'rate_limited'
+                          ? 'Rate limit exceeded. Try again in a minute.'
+                          : publishError.reason === 'linkedin_4xx'
+                          ? 'LinkedIn Validation Error.'
+                          : 'An unexpected API error occurred.'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {publishError.reason === 'auth' && (
+                    <div className="bg-[#EF4444]/5 border border-[#EF4444]/10 rounded-xl p-4 flex flex-col gap-3">
+                      <p className="text-xs text-[#93A5C4]">
+                        Your LinkedIn connection is invalid, expired, or doesn't have permissions (w_member_social). Reconnecting will trigger the login flow. Your draft will be saved.
+                      </p>
+                      <button
+                        onClick={handleReconnect}
+                        className="px-4 py-2.5 bg-[#2563EB] hover:bg-[#3B82F6] rounded-lg text-xs font-bold text-white shadow-md transition-all self-start hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+                      >
+                        Reconnect LinkedIn
+                      </button>
+                    </div>
+                  )}
+
+                  {publishError.detail && (
+                    <details className="w-full bg-[#131D31] border border-[rgba(148,171,255,0.10)] rounded-lg p-3 text-xs font-mono text-[#93A5C4]">
+                      <summary className="cursor-pointer font-semibold select-none hover:text-[#E8EDF7]">
+                        Expand Raw Error Details
+                      </summary>
+                      <pre className="mt-2 whitespace-pre-wrap max-h-40 overflow-y-auto text-[10px] leading-relaxed">
+                        {publishError.detail}
+                      </pre>
+                    </details>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="border-t border-[rgba(148,171,255,0.10)] p-5 flex justify-end gap-3">
+              {publishStatus === 'idle' && (
+                <>
+                  <button
+                    onClick={() => setIsPublishModalOpen(false)}
+                    className="px-4 py-2 bg-[#131D31] hover:bg-[#1E3A8A]/30 border border-[rgba(148,171,255,0.10)] hover:border-[rgba(148,171,255,0.22)] rounded-lg text-xs font-semibold text-[#E8EDF7] transition cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleConfirmPublish}
+                    className="px-5 py-2 bg-gradient-to-r from-[#1E40AF] to-[#3B82F6] hover:from-[#2563EB] hover:to-[#4D8DFF] rounded-lg text-xs font-bold text-white shadow-md hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer"
+                  >
+                    Confirm & Publish
+                  </button>
+                </>
+              )}
+
+              {publishStatus === 'success' && (
+                <button
+                  onClick={() => setIsPublishModalOpen(false)}
+                  className="px-5 py-2 bg-[#131D31] hover:bg-[#1E3A8A]/30 border border-[rgba(148,171,255,0.10)] rounded-lg text-xs font-semibold text-[#E8EDF7] transition cursor-pointer"
+                >
+                  Close
+                </button>
+              )}
+
+              {publishStatus === 'failed' && (
+                <>
+                  <button
+                    onClick={() => setIsPublishModalOpen(false)}
+                    className="px-4 py-2 bg-[#131D31] hover:bg-[#1E3A8A]/30 border border-[rgba(148,171,255,0.10)] hover:border-[rgba(148,171,255,0.22)] rounded-lg text-xs font-semibold text-[#E8EDF7] transition cursor-pointer"
+                  >
+                    Dismiss
+                  </button>
+                  {publishError?.reason !== 'auth' && (
+                    <button
+                      onClick={handleConfirmPublish}
+                      className="px-5 py-2 bg-gradient-to-r from-[#1E40AF] to-[#3B82F6] hover:from-[#2563EB] hover:to-[#4D8DFF] rounded-lg text-xs font-bold text-white shadow-md transition-all cursor-pointer"
+                    >
+                      Retry
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
         </div>
       )}
     </div>

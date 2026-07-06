@@ -70,8 +70,10 @@ describe('LinkedIn Auth Failure Integration Test', () => {
       const result = await publishPost(testUser.id, testPost.id);
 
       expect(result.status).toBe('failed');
-      expect(result.reason).toBe('auth');
-      expect(result.detail).toContain('Preflight authentication check failed: expired');
+      if (result.status === 'failed') {
+        expect(result.reason).toBe('auth');
+        expect(result.detail).toContain('Preflight authentication check failed: expired');
+      }
 
       // Verify DB updates
       const [finalPost] = await db

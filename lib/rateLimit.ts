@@ -24,6 +24,14 @@ export const proxyRatelimit = new Ratelimit({
   prefix: 'ratelimit:proxy',
 });
 
+// 3. Publish Rate Limiter: 10 req/min
+export const publishRatelimit = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(10, '60 s'),
+  analytics: true,
+  prefix: 'ratelimit:publish',
+});
+
 /**
  * Async rate limiter wrapper using Upstash Redis.
  * @param userId - unique identifier for the user
@@ -43,6 +51,23 @@ export async function isRateLimited(userId: string, _limit = 60, _windowMs = 600
   } catch (error) {
     // Fail open in case of network errors
     console.error('Rate Limiter Upstash Error:', error);
+    return false;
+  }
+}
+
+/**
+ * Enforces rate limit for LinkedIn Publishing.
+ * Max 10 requests per minute per user.
+ */
+export async function isPublishRateLimited(userId: string): Promise<boolean> {
+  if (!process.env.UPSTASH_REDIS_REST_URL || !process.env.UPSTASH_REDIS_REST_TOKEN) {
+    return false;
+  }
+  try {
+    const { success } = await publishRatelimit.limit(userId);
+    return !success;
+  } catch (error) {
+    console.error('Publish Rate Limiter Upstash Error:', error);
     return false;
   }
 }

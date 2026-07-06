@@ -88,8 +88,10 @@ describe('LinkedIn Comment Failure Integration Test', () => {
       const result = await publishPost(testUser.id, testPost.id);
 
       expect(result.status).toBe('published');
-      expect(result.urn).toBe('urn:li:share:successCommentTest123');
-      expect(result.commentFailed).toBe(true);
+      if (result.status === 'published') {
+        expect(result.urn).toBe('urn:li:share:successCommentTest123');
+        expect(result.commentFailed).toBe(true);
+      }
 
       // Verify DB updates
       const [finalPost] = await db
