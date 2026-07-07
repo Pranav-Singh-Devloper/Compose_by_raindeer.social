@@ -63,10 +63,11 @@ function EditorPageInner() {
 
   // Load warning dismiss state per post
   useEffect(() => {
-    if (postId && typeof window !== 'undefined') {
-      setIsWarningDismissed(localStorage.getItem(`warning-dismissed-${postId}`) === 'true');
-    } else {
-      setIsWarningDismissed(false);
+    if (typeof window !== 'undefined') {
+      const isDismissed = postId ? localStorage.getItem(`warning-dismissed-${postId}`) === 'true' : false;
+      Promise.resolve().then(() => {
+        setIsWarningDismissed(isDismissed);
+      });
     }
   }, [postId]);
 
@@ -773,7 +774,7 @@ function EditorPageInner() {
                 {styledRatio(text) > 0.3 && !isWarningDismissed && (
                   <div className="bg-[#FBBF24]/10 border border-[#FBBF24]/30 rounded-lg p-3 flex justify-between items-start text-xs text-[#FBBF24] mt-2 mb-2">
                     <div className="flex-1">
-                      <span>Heavy Unicode styling — screen readers can't read these characters and LinkedIn search can't index them. </span>
+                      <span>Heavy Unicode styling — screen readers can&apos;t read these characters and LinkedIn search can&apos;t index them. </span>
                       <Link href="/security#accessibility" className="underline hover:text-[#E8EDF7] font-semibold">Use sparingly.</Link>
                     </div>
                     <button 

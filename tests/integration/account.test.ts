@@ -33,6 +33,7 @@ describe('Account Export and Delete Integration Tests', () => {
 
     // Mock session auth to return our test user
     const { auth } = await import('../../auth');
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (auth as any).mockResolvedValue({
       user: {
         id: testUser.id,

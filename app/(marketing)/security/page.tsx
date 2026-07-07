@@ -18,7 +18,7 @@ export default function SecurityPage() {
             Security &amp; Trust
           </h1>
           <p className="text-sm sm:text-base text-[#93A5C4] max-w-2xl">
-            Compose is built on a "verify, don't trust" philosophy. Since you bring your own API keys, we engineered the platform so we can never access or store them. All claims are open-source and verifiable directly from the codebase.
+            Compose is built on a &quot;verify, don&apos;t trust&quot; philosophy. Since you bring your own API keys, we engineered the platform so we can never access or store them. All claims are open-source and verifiable directly from the codebase.
           </p>
         </div>
 
@@ -29,7 +29,7 @@ export default function SecurityPage() {
           <section className="space-y-3">
             <h2 className="text-xl sm:text-2xl font-bold text-white">1. Where Your API Keys Live</h2>
             <p className="text-sm text-[#93A5C4] leading-relaxed">
-              Your Groq and Tavily API keys are never sent to our servers for storage. They are encrypted using WebCrypto (AES-GCM 256-bit with PBKDF2 derivation from your master passphrase) and stored solely inside your browser's local database (IndexedDB).
+              Your Groq and Tavily API keys are never sent to our servers for storage. They are encrypted using WebCrypto (AES-GCM 256-bit with PBKDF2 derivation from your master passphrase) and stored solely inside your browser&apos;s local database (IndexedDB).
             </p>
             <div className="text-xs font-mono text-[#4D8DFF] hover:underline">
               <a 
@@ -149,7 +149,7 @@ export default function SecurityPage() {
                 <tr>
                   <td className="py-4 px-4 font-semibold text-white">XSS in app</td>
                   <td className="py-4 px-4">Could read IndexedDB keys</td>
-                  <td className="py-4 px-4">Strict CSP (<code>default-src 'self'</code>, no third-party scripts on <code>/app/*</code>), no <code>dangerouslySetInnerHTML</code>, DOMPurify on AI output, dependency audit in CI</td>
+                  <td className="py-4 px-4">Strict CSP (<code>default-src &apos;self&apos;</code>, no third-party scripts on <code>/app/*</code>), no <code>dangerouslySetInnerHTML</code>, DOMPurify on AI output, dependency audit in CI</td>
                 </tr>
                 <tr>
                   <td className="py-4 px-4 font-semibold text-white">Proxy compromise</td>
@@ -159,7 +159,7 @@ export default function SecurityPage() {
                 <tr>
                   <td className="py-4 px-4 font-semibold text-white">Malicious insider/us</td>
                   <td className="py-4 px-4">Same as proxy</td>
-                  <td className="py-4 px-4">Public code + reproducible claims; "verify, don't trust" positioning</td>
+                  <td className="py-4 px-4">Public code + reproducible claims; &quot;verify, don&apos;t trust&quot; positioning</td>
                 </tr>
               </tbody>
             </table>

@@ -46,7 +46,7 @@ export default function MarketingPage() {
 
         {/* Sub-headline */}
         <p className="text-sm sm:text-base text-[#93A5C4] max-w-xl leading-relaxed">
-          Compose is a BYOK (Bring-Your-Own-Key) content studio. We don't store your AI credentials in a database, and we log absolutely nothing. Zero-trust by design.
+          Compose is a BYOK (Bring-Your-Own-Key) content studio. We don&apos;t store your AI credentials in a database, and we log absolutely nothing. Zero-trust by design.
         </p>
 
         {/* CTA Buttons */}
@@ -72,7 +72,7 @@ export default function MarketingPage() {
             <div className="text-[#60A5FA] font-bold text-sm tracking-wide uppercase font-mono">01. BYOK Vault</div>
             <h3 className="text-base font-bold text-white">Client-Side Storage Only</h3>
             <p className="text-xs text-[#93A5C4] leading-relaxed">
-              Your Groq and Tavily keys reside in your browser's IndexedDB, encrypted locally via WebCrypto PBKDF2/AES-GCM. We have no keys database to breach.
+              Your Groq and Tavily keys reside in your browser&apos;s IndexedDB, encrypted locally via WebCrypto PBKDF2/AES-GCM. We have no keys database to breach.
             </p>
           </div>
 
@@ -88,7 +88,7 @@ export default function MarketingPage() {
             <div className="text-[#1D4ED8] font-bold text-sm tracking-wide uppercase font-mono">03. Calibration</div>
             <h3 className="text-base font-bold text-white">Pixel-Accurate Preview</h3>
             <p className="text-xs text-[#93A5C4] leading-relaxed">
-              Verify where your post will truncate on LinkedIn desktop and mobile viewports. Prevent "…see more" breaks from hiding your hook.
+              Verify where your post will truncate on LinkedIn desktop and mobile viewports. Prevent &quot;…see more&quot; breaks from hiding your hook.
             </p>
           </div>
 
