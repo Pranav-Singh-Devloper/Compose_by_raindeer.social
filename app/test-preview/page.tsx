@@ -1,7 +1,7 @@
 'use client';
 
 import React, { Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, notFound } from 'next/navigation';
 import { Preview } from '@/components/Preview';
 
 function TestPreviewInner() {
@@ -17,6 +17,10 @@ function TestPreviewInner() {
 }
 
 export default function TestPreviewPage() {
+  if (process.env.NODE_ENV === 'production') {
+    notFound();
+  }
+
   return (
     <Suspense fallback={<div>Loading test preview...</div>}>
       <TestPreviewInner />
