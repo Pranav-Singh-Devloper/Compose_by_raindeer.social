@@ -23,7 +23,7 @@ export async function publishPost(userId: string, postId: string): Promise<Publi
       and(
         eq(posts.id, postId),
         eq(posts.userId, userId),
-        or(eq(posts.status, 'draft'), eq(posts.status, 'failed'))
+        or(eq(posts.status, 'draft'), eq(posts.status, 'failed'), eq(posts.status, 'scheduled'))
       )
     )
     .returning();
