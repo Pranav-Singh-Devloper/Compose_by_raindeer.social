@@ -193,6 +193,31 @@ export interface GeneratedPackage {
   body: string;
   cta: string;
   hashtags: string[];
+  isValid: boolean;
+}
+
+/**
+ * Normalizes common hashtag spelling mistakes
+ */
+export function normalizeHashtag(tag: string): string {
+  const lowercase = tag.toLowerCase();
+  
+  // Mapping for common spelling mistakes in tech hashtags
+  const corrections: Record<string, string> = {
+    '#suportautomation': '#supportautomation',
+    '#suport': '#support',
+    '#markting': '#marketing',
+    '#framermotion': '#motion',
+    '#langraph': '#LangGraph',
+    '#langchain': '#LangChain',
+    '#nextjs': '#NextJS'
+  };
+
+  if (corrections[lowercase]) {
+    return corrections[lowercase];
+  }
+
+  return tag;
 }
 
 /**
@@ -203,11 +228,15 @@ export function parseGeneratedPost(rawText: string): GeneratedPackage {
   let body = '';
   let cta = '';
   const hashtags: string[] = [];
+  let parsedJsonSuccessfully = false;
 
-  // Remove square brackets around section names if present (e.g. [---HOOKS---] -> ---HOOKS---)
-  let cleanRaw = rawText.replace(/\[\s*(---HOOKS---|---BODY---|---CTA---|---HASHTAGS---)\s*\]/gi, '$1');
+  let cleanRaw = rawText.trim();
+  
+  // Strip markdown fences
+  if (cleanRaw.startsWith('```')) {
+    cleanRaw = cleanRaw.replace(/^```json\s*/i, '').replace(/```$/, '').trim();
+  }
 
-  // Strip any accidental duplicates or inline occurrences of section names
   const stripDelimiters = (txt: string) => {
     return txt
       .replace(/---HOOKS---/gi, '')
@@ -217,51 +246,103 @@ export function parseGeneratedPost(rawText: string): GeneratedPackage {
       .trim();
   };
 
-  // Extract blocks by splitting or match regex with generous whitespace tolerance
-  const hooksMatch = cleanRaw.match(/---HOOKS---([\s\S]*?)(?:---BODY---|---CTA---|---HASHTAGS---|$)/i);
-  if (hooksMatch) {
-    const hooksBlock = stripDelimiters(hooksMatch[1]);
-    const hookLines = hooksBlock.split('\n');
-    for (const line of hookLines) {
-      const match = line.match(/^\[(.*?)\]:\s*(.*)/i);
-      if (match) {
-        hooks.push({
-          family: stripDelimiters(match[1]),
-          text: stripDelimiters(match[2])
-        });
+  // 1. Try strict JSON parse first
+  try {
+    const parsed = JSON.parse(cleanRaw);
+    if (parsed && typeof parsed === 'object') {
+      const rawHooks = Array.isArray(parsed.hooks) ? parsed.hooks : [];
+      for (const h of rawHooks) {
+        if (h && typeof h === 'object' && h.family && h.text) {
+          hooks.push({
+            family: stripDelimiters(String(h.family)),
+            text: stripDelimiters(String(h.text))
+          });
+        }
+      }
+
+      body = stripDelimiters(String(parsed.body || ''));
+      cta = stripDelimiters(String(parsed.cta || ''));
+
+      const rawTags = Array.isArray(parsed.hashtags) ? parsed.hashtags : [];
+      for (const t of rawTags) {
+        let tag = stripDelimiters(String(t));
+        if (tag) {
+          if (!tag.startsWith('#')) tag = '#' + tag;
+          const normalized = normalizeHashtag(tag);
+          if (!hashtags.includes(normalized)) {
+            hashtags.push(normalized);
+          }
+        }
+      }
+
+      if (hooks.length > 0 && body) {
+        parsedJsonSuccessfully = true;
       }
     }
+  } catch (e) {
+    // Fail silently, fall back to text delimiters
   }
 
-  const bodyMatch = cleanRaw.match(/---BODY---([\s\S]*?)(?:---CTA---|---HASHTAGS---|$)/i);
-  if (bodyMatch) {
-    body = stripDelimiters(bodyMatch[1]);
-  }
+  // 2. If JSON parse failed, run delimiter regex extraction
+  if (!parsedJsonSuccessfully) {
+    // Reset lists
+    hooks.length = 0;
+    hashtags.length = 0;
 
-  const ctaMatch = cleanRaw.match(/---CTA---([\s\S]*?)(?:---HASHTAGS---|$)/i);
-  if (ctaMatch) {
-    cta = stripDelimiters(ctaMatch[1]);
-  }
+    // Clean brackets around delimiters if present (e.g. [---HOOKS---])
+    const cleanRawDelimited = cleanRaw.replace(/\[\s*(---HOOKS---|---BODY---|---CTA---|---HASHTAGS---)\s*\]/gi, '$1');
 
-  const hashtagsMatch = cleanRaw.match(/---HASHTAGS---([\s\S]*?)$/i);
-  if (hashtagsMatch) {
-    const tagsBlock = stripDelimiters(hashtagsMatch[1]);
-    const tags = tagsBlock.match(/#\w+/g);
-    if (tags) {
-      for (const t of tags) {
-        if (!hashtags.includes(t)) {
-          hashtags.push(t);
+    const hooksMatch = cleanRawDelimited.match(/---HOOKS---([\s\S]*?)(?:---BODY---|---CTA---|---HASHTAGS---|$)/i);
+    if (hooksMatch) {
+      const hooksBlock = stripDelimiters(hooksMatch[1]);
+      const hookLines = hooksBlock.split('\n');
+      for (const line of hookLines) {
+        const match = line.match(/^\[(.*?)\]:\s*(.*)/i);
+        if (match) {
+          hooks.push({
+            family: stripDelimiters(match[1]),
+            text: stripDelimiters(match[2])
+          });
+        }
+      }
+    }
+
+    const bodyMatch = cleanRawDelimited.match(/---BODY---([\s\S]*?)(?:---CTA---|---HASHTAGS---|$)/i);
+    if (bodyMatch) {
+      body = stripDelimiters(bodyMatch[1]);
+    }
+
+    const ctaMatch = cleanRawDelimited.match(/---CTA---([\s\S]*?)(?:---HASHTAGS---|$)/i);
+    if (ctaMatch) {
+      cta = stripDelimiters(ctaMatch[1]);
+    }
+
+    const hashtagsMatch = cleanRawDelimited.match(/---HASHTAGS---([\s\S]*?)$/i);
+    if (hashtagsMatch) {
+      const tagsBlock = stripDelimiters(hashtagsMatch[1]);
+      const tags = tagsBlock.match(/#\w+/g);
+      if (tags) {
+        for (const t of tags) {
+          const normalized = normalizeHashtag(t);
+          if (!hashtags.includes(normalized)) {
+            hashtags.push(normalized);
+          }
         }
       }
     }
   }
 
-  // Fallbacks if formatting parsing failed entirely
-  if (hooks.length === 0) {
+  // 3. Evaluate validity
+  let isValid = (hooks.length > 0 && body.length > 0 && cta.length > 0);
+
+  // Fallback to unstructured parsing if everything failed
+  if (hooks.length === 0 || body.length === 0) {
     const lines = cleanRaw.split('\n').map(l => stripDelimiters(l)).filter(l => l.length > 0);
+    hooks.length = 0;
     hooks.push({ family: 'Default', text: lines[0] || '' });
     body = lines.slice(1).join('\n\n');
+    isValid = false; // Flag as invalid structure since delimiters were completely missing
   }
 
-  return { hooks, body, cta, hashtags };
+  return { hooks, body, cta, hashtags, isValid };
 }

@@ -576,6 +576,12 @@ export default function AIStudio({ onInsert, currentEditorText: _currentEditorTe
             </div>
           )}
 
+          {parsedPackage && !parsedPackage.isValid && (
+            <div className="p-3 bg-red-950/20 border border-red-900/50 text-red-400 rounded-lg text-xs">
+              Format Parsing Warning: The AI response did not match the expected structure. Please click Regenerate to try again.
+            </div>
+          )}
+
           {generatedText && parsedPackage && (
             <div className="bg-[#0B0F19] border border-[#22314D] rounded-lg p-3 text-xs font-sans text-[#F3F4F6] whitespace-pre-wrap max-h-[250px] overflow-y-auto leading-relaxed">
               {/* Preview with the chosen hook swap */}
@@ -590,7 +596,8 @@ export default function AIStudio({ onInsert, currentEditorText: _currentEditorTe
             <div className="grid grid-cols-2 gap-2">
               <button
                 onClick={handleInsert}
-                className="py-1.5 text-xs font-semibold bg-[#22314D] hover:bg-[#38BDF8] text-white rounded transition-colors"
+                disabled={parsedPackage && !parsedPackage.isValid}
+                className="py-1.5 text-xs font-semibold bg-[#22314D] hover:bg-[#38BDF8] text-white rounded transition-colors disabled:opacity-40 disabled:hover:bg-[#22314D]"
               >
                 Insert to Editor
               </button>

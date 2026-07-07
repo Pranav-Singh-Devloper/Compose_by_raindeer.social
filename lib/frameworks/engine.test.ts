@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildMessages, Template, selectTemplate, parseGeneratedPost } from './engine';
+import { buildMessages, Template, selectTemplate, parseGeneratedPost, normalizeTools } from './engine';
 import templatesData from './templates.json';
 
 describe('Framework Compiler Engine', () => {
@@ -166,5 +166,46 @@ What's the biggest potential application of agentic AI in 5 years?
     expect(parsed.cta).not.toContain('---CTA---');
     expect(parsed.cta).not.toContain('---HASHTAGS---');
     expect(parsed.hashtags).toEqual(['#AgenticAI', '#LangGraph']);
+  });
+
+  it('should verify normalizeTools does not match substrings of word boundaries', () => {
+    const rawInput = "ECMAScript is not JavaScript, but it defines scripting languages. langraph should be replaced, but slangraph should not.";
+    const normalized = normalizeTools(rawInput);
+    
+    expect(normalized).toContain('LangGraph');
+    expect(normalized).toContain('slangraph'); // should not match boundary
+    expect(normalized).toContain('ECMAScript'); // should not match typescript/javascript boundary
+    expect(normalized).toContain('JavaScript');
+  });
+
+  it('should verify templates vary their recommended hook families and system prompts request them', () => {
+    const templates = templatesData as Template[];
+    const storyTemplate = templates.find(t => t.id === 'story-lesson')!;
+    const contrarianTemplate = templates.find(t => t.id === 'contrarian')!;
+
+    expect(storyTemplate.recommendedHookFamily).toBe('pain-point-confession');
+    expect(storyTemplate.system).toContain('[Pain-Point-Confession]');
+
+    expect(contrarianTemplate.recommendedHookFamily).toBe('contrarian');
+    expect(contrarianTemplate.system).toContain('[Contrarian]');
+  });
+
+  it('should track isValid flag correctly based on parsed structure', () => {
+    const rawCleanJson = JSON.stringify({
+      hooks: [
+        { family: 'Vulnerable', text: 'Vulnerable hook text' },
+        { family: 'Curiosity', text: 'Curiosity hook text' },
+        { family: 'Data', text: 'Data hook text' }
+      ],
+      body: 'Clean body text.',
+      cta: 'Do something.',
+      hashtags: ['#cool', '#great']
+    });
+
+    const parsedClean = parseGeneratedPost(rawCleanJson);
+    expect(parsedClean.isValid).toBe(true);
+
+    const parsedGarbage = parseGeneratedPost("This is raw text without any dividers or JSON structure whatsoever.");
+    expect(parsedGarbage.isValid).toBe(false);
   });
 });
