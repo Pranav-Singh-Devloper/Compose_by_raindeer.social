@@ -1,0 +1,7 @@
+[allowlist]
+description = "Exclude E2E/integration tests and GitHub action workflows from scanning false positive mock keys"
+paths = [
+    '''tests/.*''',
+    '''.github/workflows/.*''',
+    '''lib/vault/vault.test.ts'''
+]
