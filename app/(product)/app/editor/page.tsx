@@ -12,6 +12,7 @@ import {
   strikethrough,
   unformat,
   LINE_SPACER,
+  styledRatio,
 } from '@/lib/formatter/unicode';
 import { useMotionSafe } from '@/components/ui/MotionSafe';
 import Link from 'next/link';
@@ -54,10 +55,20 @@ export default function EditorPage() {
   });
   const [copied, setCopied] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [isWarningDismissed, setIsWarningDismissed] = useState<boolean>(false);
 
   // Undo/Redo History Stack
   const [history, setHistory] = useState<string[]>(['']);
   const [historyIndex, setHistoryIndex] = useState<number>(0);
+
+  // Load warning dismiss state per post
+  useEffect(() => {
+    if (postId && typeof window !== 'undefined') {
+      setIsWarningDismissed(localStorage.getItem(`warning-dismissed-${postId}`) === 'true');
+    } else {
+      setIsWarningDismissed(false);
+    }
+  }, [postId]);
 
   // Create new draft if no ID is provided
   useEffect(() => {
@@ -758,6 +769,27 @@ export default function EditorPage() {
                   className="bg-transparent border-none outline-none resize-y min-h-[350px] w-full text-base font-sans text-[#E8EDF7] placeholder-[#93A5C4]/40"
                 />
                 
+                {/* Unicode Accessibility Warning */}
+                {styledRatio(text) > 0.3 && !isWarningDismissed && (
+                  <div className="bg-[#FBBF24]/10 border border-[#FBBF24]/30 rounded-lg p-3 flex justify-between items-start text-xs text-[#FBBF24] mt-2 mb-2">
+                    <div className="flex-1">
+                      <span>Heavy Unicode styling — screen readers can't read these characters and LinkedIn search can't index them. </span>
+                      <Link href="/security#accessibility" className="underline hover:text-[#E8EDF7] font-semibold">Use sparingly.</Link>
+                    </div>
+                    <button 
+                      onClick={() => {
+                        setIsWarningDismissed(true);
+                        if (postId) {
+                          localStorage.setItem(`warning-dismissed-${postId}`, 'true');
+                        }
+                      }}
+                      className="text-[#FBBF24] hover:text-[#E8EDF7] ml-2 font-mono font-bold text-sm leading-none focus:outline-none"
+                    >
+                      ×
+                    </button>
+                  </div>
+                )}
+
                 {/* Character Counter */}
                 <div className="flex justify-between items-center border-t border-[rgba(148,171,255,0.10)] pt-2 text-[10px] font-mono text-[#93A5C4]">
                   <span>Unicode code points</span>
