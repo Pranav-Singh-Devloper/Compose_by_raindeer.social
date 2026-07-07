@@ -1,0 +1,7 @@
+# Ignore dummy mock keys in vault.test.ts
+5c7563b5f684c45b132cd9271e68bf496b4d04dd:lib/vault/vault.test.ts:generic-api-key:118
+5c7563b5f684c45b132cd9271e68bf496b4d04dd:lib/vault/vault.test.ts:generic-api-key:131
+f644361368e1be7bb409524f7940173287c16b53:lib/vault/vault.test.ts:generic-api-key:106
+f644361368e1be7bb409524f7940173287c16b53:lib/vault/vault.test.ts:generic-api-key:117
+f644361368e1be7bb409524f7940173287c16b53:lib/vault/vault.test.ts:generic-api-key:130
+f644361368e1be7bb409524f7940173287c16b53:lib/vault/vault.test.ts:generic-api-key:131
