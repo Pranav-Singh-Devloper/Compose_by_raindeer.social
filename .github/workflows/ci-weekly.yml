@@ -1,0 +1,73 @@
+name: Weekly Preview Drift Calibration Check
+
+on:
+  schedule:
+    - cron: '0 0 * * 0' # Every Sunday at midnight UTC
+  workflow_dispatch: # Allow manual triggering
+
+jobs:
+  calibration-check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install pnpm
+        run: npm install -g pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install chromium --with-deps
+
+      - name: Run Drizzle Migrations / Schema Push locally (mock DB url)
+        run: DATABASE_URL="postgresql://mock:mock@localhost:5432/mock" npx drizzle-kit push || true
+
+      - name: Build Next.js app
+        run: pnpm run build
+        env:
+          DATABASE_URL: "postgresql://mock:mock@localhost:5432/mock"
+          AUTH_SECRET: "@compose-by-raindeer"
+          AUTH_LINKEDIN_ID: "mock"
+          AUTH_LINKEDIN_SECRET: "mock"
+          MASTER_ENCRYPTION_KEY: "b1FmJpz4un66T+U448VPmYFhvnHLwGIDGGgpRCrhy1k="
+          QSTASH_TOKEN: "mock"
+          SMTP_HOST: "localhost"
+          SMTP_PORT: "1025"
+          SMTP_USER: "mock"
+          SMTP_PASS: "mock"
+          SMTP_FROM: "mock"
+
+      - name: Start Next.js App in Background
+        run: pnpm run start &
+        env:
+          PORT: 3000
+          DATABASE_URL: "postgresql://mock:mock@localhost:5432/mock"
+          AUTH_SECRET: "@compose-by-raindeer"
+          AUTH_LINKEDIN_ID: "mock"
+          AUTH_LINKEDIN_SECRET: "mock"
+          MASTER_ENCRYPTION_KEY: "b1FmJpz4un66T+U448VPmYFhvnHLwGIDGGgpRCrhy1k="
+          QSTASH_TOKEN: "mock"
+
+      - name: Wait for Next.js to start
+        run: npx wait-on http://localhost:3000/api/remote-config --timeout 30000
+
+      - name: Run Playwright Drift Tests
+        run: APP_URL=http://localhost:3000 npx playwright test tests/e2e/drift.spec.ts
+
+      - name: Create recalibrate issue on failure
+        if: failure()
+        uses: imjohnbo/issue-bot@v3
+        with:
+          title: "⚠️ Preview calibration drift detected — Recalibration Required"
+          body: |
+            Weekly calibration tests failed. LinkedIn's preview clamp parameters may have changed.
+            Please inspect current LinkedIn fold behavior and adjust the device clamp heuristics in the Remote Config database record or `lib/preview/constants.ts`!
+          token: ${{ secrets.GITHUB_TOKEN }}

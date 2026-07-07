@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { LINKEDIN_PREVIEW_THEMES, LINKEDIN_DEVICE_CONFIGS } from '@/lib/preview/constants';
 import { measureFold } from '@/lib/preview/measure';
 import { useMotionSafe } from '@/components/ui/MotionSafe';
@@ -30,16 +30,46 @@ export const Preview: React.FC<PreviewProps> = ({
   const [isExpanded, setIsExpanded] = useState<boolean>(false);
   const { reduceMotion } = useMotionSafe();
 
+  // Local state for dynamically loaded preview configuration (defaults to file fallbacks)
+  const [configData, setConfigData] = useState({
+    deviceConfigs: LINKEDIN_DEVICE_CONFIGS,
+    themes: LINKEDIN_PREVIEW_THEMES,
+  });
+
+  useEffect(() => {
+    let active = true;
+    async function loadConfig() {
+      try {
+        const res = await fetch('/api/remote-config');
+        if (res.ok && active) {
+          const data = await res.json();
+          if (data && data.deviceConfigs && data.themes) {
+            setConfigData({
+              deviceConfigs: data.deviceConfigs,
+              themes: data.themes,
+            });
+          }
+        }
+      } catch {
+        // Silently fallback to compiled defaults
+      }
+    }
+    loadConfig();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const toggleTheme = () => {
     const newTheme = theme === 'light' ? 'dark' : 'light';
     setTheme(newTheme);
     localStorage.setItem('preview-theme', newTheme);
   };
 
-  const config = LINKEDIN_DEVICE_CONFIGS[device];
-  const themeColors = LINKEDIN_PREVIEW_THEMES[theme];
+  const config = configData.deviceConfigs[device];
+  const themeColors = configData.themes[theme];
 
-  const { truncated, foldIndex } = measureFold(text, device);
+  const { truncated, foldIndex } = measureFold(text, device, config);
 
   const displayPostText = truncated && !isExpanded
     ? text.slice(0, foldIndex)
@@ -146,6 +176,7 @@ export const Preview: React.FC<PreviewProps> = ({
                 wordBreak: 'break-word',
               }}
               className="text-left"
+              suppressHydrationWarning
             >
               {displayPostText || <span className="text-gray-400 italic">Start writing and your post will appear here...</span>}
               {truncated && !isExpanded && (

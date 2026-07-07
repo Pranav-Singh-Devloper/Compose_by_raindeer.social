@@ -98,3 +98,10 @@ export const auditLog = pgTable('auditLog', {
   meta: jsonb('meta'),
   createdAt: timestamp('createdAt', { withTimezone: true }).defaultNow(),
 });
+
+export const remoteConfig = pgTable('remoteConfig', {
+  key: text('key').primaryKey(),
+  value: jsonb('value').notNull(),
+  updatedAt: timestamp('updatedAt', { withTimezone: true }).defaultNow(),
+});
+

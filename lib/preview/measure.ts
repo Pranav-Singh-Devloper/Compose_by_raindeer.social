@@ -7,9 +7,10 @@ export interface MeasureResult {
 
 export function measureFold(
   text: string,
-  deviceType: 'desktop' | 'mobile'
+  deviceType: 'desktop' | 'mobile',
+  configOverride?: typeof LINKEDIN_DEVICE_CONFIGS.desktop
 ): MeasureResult {
-  const config = LINKEDIN_DEVICE_CONFIGS[deviceType];
+  const config = configOverride || LINKEDIN_DEVICE_CONFIGS[deviceType];
   const { widthPx, paddingPx, fontStack, fontSizePx, lineHeightPx, maxLinesLimit, charLimitHeuristic } = config;
 
   if (typeof window === 'undefined') {
