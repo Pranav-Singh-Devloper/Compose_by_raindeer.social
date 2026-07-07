@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildMessages, Template } from './engine';
+import { buildMessages, Template, selectTemplate, parseGeneratedPost } from './engine';
 import templatesData from './templates.json';
 
 describe('Framework Compiler Engine', () => {
@@ -11,14 +11,24 @@ describe('Framework Compiler Engine', () => {
     system: 'You are a test writer.',
     fewshot: [
       { input: 'Topic: Apples\nTone Style: Funny', output: 'An apple a day makes you code all day.' }
-    ]
+    ],
+    goal: 'saves',
+    inputType: 'topic',
+    recommendedHookFamily: 'curiosity',
+    matchedCtaType: 'save-focused',
+    lengthTarget: '1000-2000 characters',
+    guardrailNote: 'Keep it clean.'
   };
 
   it('should validate all six templates in templates.json have valid schemas', () => {
     expect(Array.isArray(templatesData)).toBe(true);
     expect(templatesData.length).toBe(6);
 
-    const requiredKeys = ['id', 'name', 'description', 'slots', 'system', 'fewshot'];
+    const requiredKeys = [
+      'id', 'name', 'description', 'slots', 'system', 'fewshot',
+      'goal', 'inputType', 'recommendedHookFamily', 'matchedCtaType',
+      'lengthTarget', 'guardrailNote'
+    ];
     for (const t of templatesData) {
       for (const key of requiredKeys) {
         expect(t).toHaveProperty(key);
@@ -77,5 +87,60 @@ describe('Framework Compiler Engine', () => {
     expect(systemPrompt).toContain('PitchBook');
     expect(systemPrompt).toContain('cite the sources naturally');
     expect(systemPrompt).toContain('Do NOT use markdown links');
+  });
+
+  it('should auto-select the best template based on intake variables', () => {
+    const templates = templatesData as Template[];
+    
+    // Comments goal with topic input
+    const match1 = selectTemplate({
+      persona: 'Founder',
+      niche: 'Tech',
+      audience: 'Buyers',
+      geography: 'US',
+      language: 'English',
+      primaryMetric: 'comments',
+      inputMode: 'topic',
+      voice: 'contrarian',
+      format: 'text'
+    }, templates);
+    expect(match1.id).toBe('contrarian');
+
+    // DMs goal
+    const match2 = selectTemplate({
+      persona: 'Sales',
+      niche: 'B2B',
+      audience: 'Buyers',
+      geography: 'EU',
+      language: 'English',
+      primaryMetric: 'DMs',
+      inputMode: 'story',
+      voice: 'punchy',
+      format: 'text'
+    }, templates);
+    expect(match2.id).toBe('before-after-case-study');
+  });
+
+  it('should parse structured generated posts correctly', () => {
+    const rawPost = `
+---HOOKS---
+[Curiosity]: Wonder why?
+[Contrarian]: Don't do this.
+[Data]: 99% did this.
+---BODY---
+This is the post body.
+It has two lines.
+---CTA---
+Save this post!
+---HASHTAGS---
+#tag1 #tag2
+`;
+    const parsed = parseGeneratedPost(rawPost);
+    expect(parsed.hooks).toHaveLength(3);
+    expect(parsed.hooks[0].family).toBe('Curiosity');
+    expect(parsed.hooks[0].text).toBe('Wonder why?');
+    expect(parsed.body).toContain('This is the post body.');
+    expect(parsed.cta).toBe('Save this post!');
+    expect(parsed.hashtags).toEqual(['#tag1', '#tag2']);
   });
 });

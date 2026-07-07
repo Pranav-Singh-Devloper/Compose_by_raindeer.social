@@ -2,31 +2,53 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import templatesData from '@/lib/frameworks/templates.json';
-import { buildMessages, Template, StyleProfile, ChatMessage } from '@/lib/frameworks/engine';
+import { buildMessages, Template, StyleProfile, ChatMessage, selectTemplate, parseGeneratedPost } from '@/lib/frameworks/engine';
 import { getActiveKey, getActiveKeyId } from '@/lib/vault/vault';
 import ModelPicker from './ModelPicker';
 import TavilyResearch from './TavilyResearch';
 import LimitMeter from './LimitMeter';
-
-// We import the limits tracker to update snapshots after each request
 import { updateRateLimitSnapshot } from '@/lib/limits/limits';
 import { classifyAndEscalate429 } from '@/lib/limits/escalation';
+import { hasConcreteSpecifics, getSpecificityQuestion, runAntiAISelfCheck, buildAntiAIRewritePrompt } from '@/lib/frameworks/antiAI';
 
 interface AIStudioProps {
   onInsert: (text: string, frameworkId: string) => void;
-  currentEditorText: string;
+  _currentEditorText?: string;
 }
 
-export default function AIStudio({ onInsert, currentEditorText }: AIStudioProps) {
-  const [activeTemplate, setActiveTemplate] = useState<Template | null>(null);
+export default function AIStudio({ onInsert, _currentEditorText }: AIStudioProps) {
+  // Strategy Blueprint (9 variables)
+  const [persona, setPersona] = useState('Founder');
+  const [niche, setNiche] = useState('Tech');
+  const [audience, setAudience] = useState('Buyers');
+  const [geography, setGeography] = useState('US');
+  const [language, setLanguage] = useState('English');
+  const [primaryMetric, setPrimaryMetric] = useState<'reach' | 'followers' | 'DMs' | 'comments'>('reach');
+  const [inputMode, setInputMode] = useState<'topic' | 'story' | 'ideate'>('topic');
+  const [voice, setVoice] = useState<'contrarian' | 'warm' | 'data' | 'punchy'>('punchy');
+  const [format, setFormat] = useState<'text' | 'carousel' | 'video' | 'surprise-me'>('text');
+
   const [slotValues, setSlotValues] = useState<Record<string, string>>({});
   const [selectedModel, setSelectedModel] = useState<string>('');
   
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedText, setGeneratedText] = useState('');
   const [error, setError] = useState('');
-  
-  // Ephemeral research context and style profile flags (wired in T7/T8)
+
+  // Specificity Soft-Nudge State
+  const [specificityQuestion, setSpecificityQuestion] = useState<string | null>(null);
+  const [specificityAnswer, setSpecificityAnswer] = useState('');
+  const [bypassSpecificity, setBypassSpecificity] = useState(false);
+
+  // Hook Picker State
+  const [selectedHookIndex, setSelectedHookIndex] = useState<number>(0);
+
+  // Anti-AI self-check metrics
+  const [antiAIPasses, setAntiAIPasses] = useState(true);
+  const [antiAIIssues, setAntiAIIssues] = useState<string[]>([]);
+  const [isPolishing, setIsPolishing] = useState(false);
+
+  // Ephemeral research context and style profile flags
   const [includeResearch, setIncludeResearch] = useState(false);
   const [researchSnippet, setResearchSnippet] = useState('');
   const [includeStyleProfile, setIncludeStyleProfile] = useState(false);
@@ -34,6 +56,11 @@ export default function AIStudio({ onInsert, currentEditorText }: AIStudioProps)
 
   // References for aborting streams
   const abortControllerRef = useRef<AbortController | null>(null);
+
+  // Auto-selected template based on current variables
+  const computedTemplate = selectTemplate({
+    persona, niche, audience, geography, language, primaryMetric, inputMode, voice, format
+  }, templatesData as Template[]);
 
   // Load Style Profile from API on mount
   useEffect(() => {
@@ -48,11 +75,16 @@ export default function AIStudio({ onInsert, currentEditorText }: AIStudioProps)
           }
         }
       } catch {
-        // Fail silently, style profile optional
+        // Fail silently
       }
     }
     fetchStyleProfile();
   }, []);
+
+  // Update parsed package and default hook whenever generated text finishes/changes
+  const parsedPackage = React.useMemo(() => {
+    return generatedText ? parseGeneratedPost(generatedText) : null;
+  }, [generatedText]);
 
   // Handle slot value inputs
   const handleSlotChange = (slot: string, value: string) => {
@@ -63,156 +95,190 @@ export default function AIStudio({ onInsert, currentEditorText }: AIStudioProps)
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
       setIsGenerating(false);
+      setIsPolishing(false);
     }
   };
 
-  const runGeneration = async (messages: ChatMessage[], _frameworkId: string) => {
-    void _frameworkId;
-    setError('');
-    setIsGenerating(true);
-    setGeneratedText('');
-
+  const streamFromGroq = async (messages: ChatMessage[]): Promise<string> => {
     const keyId = await getActiveKeyId('groq');
     const apiKey = await getActiveKey('groq');
     if (!keyId || !apiKey) {
-      setError('Please configure and select an active Groq API key in Settings.');
-      setIsGenerating(false);
-      return;
+      throw new Error('Please configure and select an active Groq API key in Settings.');
     }
 
     if (!selectedModel) {
-      setError('Please select a Groq model.');
-      setIsGenerating(false);
-      return;
+      throw new Error('Please select a Groq model.');
     }
 
     abortControllerRef.current = new AbortController();
+    const res = await fetch('/api/proxy/groq', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model: selectedModel,
+        messages,
+        stream: true,
+      }),
+      signal: abortControllerRef.current.signal,
+    });
 
-    try {
-      const res = await fetch('/api/proxy/groq', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model: selectedModel,
-          messages,
-          stream: true,
-        }),
-        signal: abortControllerRef.current.signal,
-      });
+    await updateRateLimitSnapshot(keyId, selectedModel, res.headers);
 
-      // Parse headers for limits tracker (T9)
-      await updateRateLimitSnapshot(keyId, selectedModel, res.headers);
+    if (res.status === 429) {
+      const errorBody = await res.json().catch(() => ({}));
+      await classifyAndEscalate429(errorBody, res.headers, selectedModel, keyId);
+      throw new Error('Rate limit reached (429). See escalation suggestions.');
+    }
 
-      if (res.status === 429) {
-        // Escalate 429 rate limit errors (T9)
-        const errorBody = await res.json().catch(() => ({}));
-        await classifyAndEscalate429(errorBody, res.headers, selectedModel, keyId);
-        throw new Error('Rate limit reached (429). See escalation suggestions.');
-      }
+    if (!res.ok) {
+      const errDetails = await res.json().catch(() => ({}));
+      throw new Error(errDetails.error?.message || `API Error: ${res.statusText} (${res.status})`);
+    }
 
-      if (!res.ok) {
-        const errDetails = await res.json().catch(() => ({}));
-        throw new Error(errDetails.error?.message || `API Error: ${res.statusText} (${res.status})`);
-      }
+    const reader = res.body?.getReader();
+    if (!reader) {
+      throw new Error('Readable stream not supported.');
+    }
 
-      const reader = res.body?.getReader();
-      if (!reader) {
-        throw new Error('Readable stream not supported by proxy response.');
-      }
+    const decoder = new TextDecoder('utf-8');
+    let buffer = '';
+    let accumulatedText = '';
 
-      const decoder = new TextDecoder('utf-8');
-      let buffer = '';
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
 
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
 
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n');
-        
-        // Save the last partial line back to the buffer
-        buffer = lines.pop() || '';
+      for (const line of lines) {
+        const cleanLine = line.trim();
+        if (!cleanLine) continue;
 
-        for (const line of lines) {
-          const cleanLine = line.trim();
-          if (!cleanLine) continue;
-
-          if (cleanLine.startsWith('data: ')) {
-            const dataStr = cleanLine.slice(6);
-            if (dataStr === '[DONE]') {
-              break;
-            }
-            try {
-              const json = JSON.parse(dataStr);
-              const textChunk = json.choices?.[0]?.delta?.content || '';
-              setGeneratedText((prev) => prev + textChunk);
-            } catch {
-              // Ignore JSON parse errors on partial streams
-            }
+        if (cleanLine.startsWith('data: ')) {
+          const dataStr = cleanLine.slice(6);
+          if (dataStr === '[DONE]') break;
+          try {
+            const json = JSON.parse(dataStr);
+            const textChunk = json.choices?.[0]?.delta?.content || '';
+            accumulatedText += textChunk;
+            setGeneratedText(accumulatedText);
+          } catch {
+            // Ignore partial parse failures
           }
         }
       }
-    } catch (err: unknown) {
-      if (err instanceof Error && err.name === 'AbortError') {
-        // Cancelled by user
-        return;
-      }
-      const msg = err instanceof Error ? err.message : 'Failed to generate post';
-      setError(msg);
-    } finally {
-      setIsGenerating(false);
-      abortControllerRef.current = null;
     }
+
+    return accumulatedText;
   };
 
   const handleGenerate = async () => {
-    if (!activeTemplate) return;
-    
-    // Compile prompts using the engine
-    const messages = buildMessages(
-      activeTemplate,
-      slotValues,
-      includeStyleProfile ? styleProfileData : null,
-      includeResearch ? researchSnippet : null
-    );
+    setError('');
+    setIsGenerating(true);
+    setIsPolishing(false);
+    setGeneratedText('');
+    setAntiAIPasses(true);
+    setAntiAIIssues([]);
 
-    await runGeneration(messages, activeTemplate.id);
-  };
-
-  const handleRegenerateHook = async () => {
-    if (!currentEditorText.trim()) {
-      setError('Cannot regenerate hook on an empty editor.');
+    // 1. Specificity check soft nudge
+    const allInputText = Object.values(slotValues).join(' ');
+    if (!hasConcreteSpecifics(allInputText) && !bypassSpecificity) {
+      const question = getSpecificityQuestion(allInputText, niche);
+      setSpecificityQuestion(question);
+      setIsGenerating(false);
       return;
     }
 
-    const messages: ChatMessage[] = [
-      {
-        role: 'system',
-        content:
-          'You are an expert LinkedIn ghostwriter. Rewrite ONLY the hook (the first 1-2 lines) of the LinkedIn post to make it more hooky, contrarian, or curiosity-inducing. Do NOT modify the rest of the post. Preserve the paragraphs, length, and content exactly. Return the entire post with the new hook. Do NOT use any markdown formatting.',
-      },
-      {
-        role: 'user',
-        content: `Current Post:\n---\n${currentEditorText}\n---`,
-      },
-    ];
+    try {
+      // 2. Initial Generation Pass
+      const variables = { persona, niche, audience, geography, language, primaryMetric, inputMode, voice, format };
+      const messages = buildMessages(
+        computedTemplate,
+        slotValues,
+        includeStyleProfile ? styleProfileData : null,
+        includeResearch ? researchSnippet : null,
+        variables
+      );
 
-    await runGeneration(messages, activeTemplate?.id || 'hook-tune');
+      const firstPassResult = await streamFromGroq(messages);
+
+      // 3. Post-Draft Anti-AI Self-Check Pass
+      const checkResult = runAntiAISelfCheck(firstPassResult);
+      setAntiAIPasses(checkResult.passes);
+      setAntiAIIssues(checkResult.issues);
+
+      if (!checkResult.passes) {
+        // Trigger Second LLM Pass for polishing structural tells
+        setIsPolishing(true);
+        const rewriteMessages = buildAntiAIRewritePrompt(firstPassResult, checkResult.issues);
+        
+        // Accumulate polished text in generatedText
+        setGeneratedText('');
+        const polishedResult = await streamFromGroq(rewriteMessages);
+        
+        // Final fallback cosmetic swap as a safety net
+        const finalCheck = runAntiAISelfCheck(polishedResult);
+        setGeneratedText(finalCheck.cleanedText);
+        setAntiAIPasses(true);
+        setAntiAIIssues([]);
+      }
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === 'AbortError') return;
+      setError(err instanceof Error ? err.message : 'Failed to generate post');
+    } finally {
+      setIsGenerating(false);
+      setIsPolishing(false);
+      setBypassSpecificity(false);
+    }
+  };
+
+  const handleInsert = () => {
+    if (!parsedPackage) return;
+    const chosenHook = parsedPackage.hooks[selectedHookIndex]?.text || '';
+    const fullText = `${chosenHook}\n\n${parsedPackage.body}\n\n${parsedPackage.cta}\n\n${parsedPackage.hashtags.join(' ')}`;
+    onInsert(fullText, computedTemplate.id);
+  };
+
+  const handleBypassSpecificity = () => {
+    setSpecificityQuestion(null);
+    setBypassSpecificity(true);
+    // Timeout to let state update resolve before calling generate
+    setTimeout(() => {
+      handleGenerate();
+    }, 50);
+  };
+
+  const handleAnswerSpecificity = () => {
+    if (!specificityAnswer.trim()) return;
+    // Append specificity answer to first slot dynamically
+    const firstSlot = computedTemplate.slots[0];
+    if (firstSlot) {
+      setSlotValues(prev => ({
+        ...prev,
+        [firstSlot]: `${prev[firstSlot] || ''}\nSpecific details: ${specificityAnswer}`
+      }));
+    }
+    setSpecificityQuestion(null);
+    setSpecificityAnswer('');
+    setBypassSpecificity(true);
+    setTimeout(() => {
+      handleGenerate();
+    }, 50);
   };
 
   return (
-    <div className="flex flex-col gap-6 bg-[#0D1524] border border-[rgba(148,171,255,0.10)] rounded-xl p-5 text-sm h-full">
+    <div className="flex flex-col gap-6 bg-[#0D1524] border border-[rgba(148,171,255,0.10)] rounded-xl p-5 text-sm h-full overflow-y-auto">
       <div className="flex justify-between items-center border-b border-[rgba(148,171,255,0.10)] pb-3">
         <h2 className="text-base font-bold font-display text-white">AI Generation Studio</h2>
       </div>
 
-      {/* Model Picker */}
+      {/* Model Picker & rate meter */}
       <ModelPicker selectedModel={selectedModel} setSelectedModel={setSelectedModel} />
-
-      {/* API Quota Meter */}
       <LimitMeter />
 
       {/* Tavily Research Panel */}
@@ -222,109 +288,246 @@ export default function AIStudio({ onInsert, currentEditorText }: AIStudioProps)
         setIncludeResearch={setIncludeResearch}
       />
 
-      {/* Template Picker */}
-      {!activeTemplate ? (
-        <div className="space-y-4">
-          <label className="text-xs font-semibold text-[#9CA3AF]">Choose a Framework</label>
-          <div className="grid grid-cols-1 gap-3 max-h-[350px] overflow-y-auto pr-1">
-            {templatesData.map((t) => (
-              <button
-                key={t.id}
-                onClick={() => {
-                  setActiveTemplate(t as Template);
-                  setSlotValues({});
-                }}
-                className="p-4 rounded-xl border border-[#22314D] bg-[#161F30] hover:border-[#38BDF8] text-left transition-all group"
-              >
-                <div className="font-bold text-xs text-white group-hover:text-[#38BDF8]">
-                  {t.name}
-                </div>
-                <div className="text-[11px] text-[#9CA3AF] mt-1 line-clamp-2">
-                  {t.description}
-                </div>
-              </button>
-            ))}
+      {/* Specificity Soft Nudge Modal/Alert */}
+      {specificityQuestion && (
+        <div className="p-4 rounded-xl border border-yellow-600/30 bg-yellow-950/20 text-yellow-200 space-y-3">
+          <div className="text-xs font-semibold uppercase tracking-wider text-yellow-500">
+            Engineered Odds Specificity Nudge
           </div>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          <div className="flex justify-between items-center">
-            <span className="font-bold text-xs text-[#38BDF8]">{activeTemplate.name}</span>
+          <p className="text-xs leading-relaxed">
+            Your input is a bit general. To help this post break out and bypass LinkedIn&apos;s quality checks, we suggest adding a specific detail:
+          </p>
+          <div className="text-xs italic font-mono bg-[#161F30] p-2.5 rounded border border-[#22314D] text-white">
+            {specificityQuestion}
+          </div>
+          <input
+            type="text"
+            value={specificityAnswer}
+            onChange={(e) => setSpecificityAnswer(e.target.value)}
+            placeholder="e.g. 42% cost reduction, Notion automation..."
+            className="w-full bg-[#161F30] border border-[#22314D] rounded-lg p-2 text-xs text-white focus:border-[#38BDF8] outline-none"
+          />
+          <div className="flex gap-2 text-xs pt-1">
             <button
-              onClick={() => setActiveTemplate(null)}
-              className="text-xs text-[#9CA3AF] hover:text-white transition"
+              onClick={handleAnswerSpecificity}
+              className="px-3 py-1.5 bg-yellow-600 hover:bg-yellow-500 text-white rounded font-semibold transition"
             >
-              ← Back to list
+              Add Detail & Generate
             </button>
-          </div>
-
-          {/* Slot Inputs */}
-          <div className="space-y-3 max-h-[250px] overflow-y-auto pr-1">
-            {activeTemplate.slots.map((slot) => {
-              const label = slot
-                .split('_')
-                .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-                .join(' ');
-              return (
-                <div key={slot} className="space-y-1">
-                  <label className="text-[10px] uppercase tracking-wider text-[#9CA3AF]">
-                    {label}
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={slotValues[slot] || ''}
-                    onChange={(e) => handleSlotChange(slot, e.target.value)}
-                    placeholder={`Provide details for ${label.toLowerCase()}...`}
-                    className="w-full bg-[#161F30] border border-[#22314D] rounded-lg p-2 text-xs text-[#F3F4F6] focus:border-[#38BDF8] outline-none resize-none"
-                  />
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Style Profile Checkbox (if loaded) */}
-          {styleProfileData && (
-            <label className="flex items-center gap-2 text-xs text-[#9CA3AF] cursor-pointer">
-              <input
-                type="checkbox"
-                checked={includeStyleProfile}
-                onChange={(e) => setIncludeStyleProfile(e.target.checked)}
-                className="rounded border-[#22314D] bg-[#161F30] text-[#38BDF8] outline-none"
-              />
-              Inject Style Profile ({styleProfileData.derived.avgSentenceLength.toFixed(0)}w avg)
-            </label>
-          )}
-
-          {/* Action Row */}
-          <div className="flex gap-2">
-            {!isGenerating ? (
-              <button
-                onClick={handleGenerate}
-                disabled={activeTemplate.slots.some((s) => !slotValues[s]?.trim())}
-                className="flex-1 py-2 text-xs font-semibold bg-gradient-to-r from-[#0077B5] to-[#38BDF8] text-white rounded-lg hover:opacity-90 disabled:opacity-40 transition-opacity"
-              >
-                Generate Draft
-              </button>
-            ) : (
-              <button
-                onClick={handleCancelGeneration}
-                className="flex-1 py-2 text-xs font-semibold bg-red-950/40 border border-red-900 text-red-400 rounded-lg hover:bg-red-950/60 transition-colors animate-pulse"
-              >
-                Stop Generating
-              </button>
-            )}
+            <button
+              onClick={handleBypassSpecificity}
+              className="px-3 py-1.5 bg-[#1C2638] hover:bg-[#2A374E] text-[#93A5C4] rounded font-semibold transition"
+            >
+              Proceed Anyway
+            </button>
           </div>
         </div>
       )}
 
+      {/* Strategy Blueprint (13 Variable Dashboard Panel) */}
+      <div className="border border-[#22314D] rounded-xl p-4 bg-[#111A2E] space-y-4">
+        <div className="text-xs font-bold font-display uppercase tracking-wider text-[#38BDF8]">
+          Strategy Blueprint Variables
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="flex flex-col gap-1">
+            <label className="text-[10px] text-[#93A5C4] uppercase">Persona</label>
+            <select
+              value={persona}
+              onChange={(e) => setPersona(e.target.value)}
+              className="bg-[#161F30] border border-[#22314D] text-xs text-white p-2 rounded outline-none cursor-pointer"
+            >
+              <option>Founder</option>
+              <option>Seller</option>
+              <option>Job-seeker</option>
+              <option>Creator</option>
+              <option>Agency</option>
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label className="text-[10px] text-[#93A5C4] uppercase">Niche</label>
+            <select
+              value={niche}
+              onChange={(e) => setNiche(e.target.value)}
+              className="bg-[#161F30] border border-[#22314D] text-xs text-white p-2 rounded outline-none cursor-pointer"
+            >
+              <option>Tech</option>
+              <option>B2B SaaS</option>
+              <option>Finance</option>
+              <option>Marketing</option>
+              <option>Consulting</option>
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label className="text-[10px] text-[#93A5C4] uppercase">Audience</label>
+            <select
+              value={audience}
+              onChange={(e) => setAudience(e.target.value)}
+              className="bg-[#161F30] border border-[#22314D] text-xs text-white p-2 rounded outline-none cursor-pointer"
+            >
+              <option>Peers</option>
+              <option>Buyers</option>
+              <option>Recruiters</option>
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label className="text-[10px] text-[#93A5C4] uppercase">Geography</label>
+            <select
+              value={geography}
+              onChange={(e) => setGeography(e.target.value)}
+              className="bg-[#161F30] border border-[#22314D] text-xs text-white p-2 rounded outline-none cursor-pointer"
+            >
+              <option>US</option>
+              <option>UK</option>
+              <option>India</option>
+              <option>EU</option>
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label className="text-[10px] text-[#93A5C4] uppercase">Language</label>
+            <select
+              value={language}
+              onChange={(e) => setLanguage(e.target.value)}
+              className="bg-[#161F30] border border-[#22314D] text-xs text-white p-2 rounded outline-none cursor-pointer"
+            >
+              <option>English</option>
+              <option>French</option>
+              <option>Spanish</option>
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label className="text-[10px] text-[#93A5C4] uppercase">Primary Metric</label>
+            <select
+              value={primaryMetric}
+              onChange={(e) => setPrimaryMetric(e.target.value as 'reach' | 'followers' | 'DMs' | 'comments')}
+              className="bg-[#161F30] border border-[#22314D] text-xs text-white p-2 rounded outline-none cursor-pointer"
+            >
+              <option value="reach">Reach (Saves/Sends)</option>
+              <option value="comments">Comments</option>
+              <option value="DMs">DMs (Leads)</option>
+              <option value="followers">Follower Growth</option>
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label className="text-[10px] text-[#93A5C4] uppercase">Input Mode</label>
+            <select
+              value={inputMode}
+              onChange={(e) => setInputMode(e.target.value as 'topic' | 'story' | 'ideate')}
+              className="bg-[#161F30] border border-[#22314D] text-xs text-white p-2 rounded outline-none cursor-pointer"
+            >
+              <option value="topic">Topic (Breakdown/Idea)</option>
+              <option value="story">Story (Personal Moment)</option>
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label className="text-[10px] text-[#93A5C4] uppercase">Voice</label>
+            <select
+              value={voice}
+              onChange={(e) => setVoice(e.target.value as 'contrarian' | 'warm' | 'data' | 'punchy')}
+              className="bg-[#161F30] border border-[#22314D] text-xs text-white p-2 rounded outline-none cursor-pointer"
+            >
+              <option value="contrarian">Contrarian</option>
+              <option value="warm">Warm</option>
+              <option value="data">Data</option>
+              <option value="punchy">Punchy</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label className="text-[10px] text-[#93A5C4] uppercase">Output Format</label>
+          <select
+            value={format}
+            onChange={(e) => setFormat(e.target.value as 'text' | 'carousel' | 'video' | 'surprise-me')}
+            className="bg-[#161F30] border border-[#22314D] text-xs text-white p-2 rounded outline-none cursor-pointer w-full"
+          >
+            <option value="text">Plain Text</option>
+            <option value="carousel">Document Carousel (PDF)</option>
+            <option value="video">Short Video (&lt;90s)</option>
+            <option value="surprise-me">Surprise Me</option>
+          </select>
+        </div>
+
+        <div className="text-[11px] text-[#38BDF8] pt-1">
+          Auto-selected Architecture: <span className="font-semibold font-mono">{computedTemplate.name}</span>
+        </div>
+      </div>
+
+      {/* Dynamically Render Slots for computed Template */}
+      <div className="space-y-4">
+        <label className="text-xs font-semibold text-[#9CA3AF]">Content Inputs</label>
+        <div className="space-y-3">
+          {computedTemplate.slots.map((slot) => {
+            const label = slot
+              .split('_')
+              .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+              .join(' ');
+            return (
+              <div key={slot} className="space-y-1">
+                <label className="text-[10px] uppercase tracking-wider text-[#9CA3AF]">
+                  {label}
+                </label>
+                <textarea
+                  rows={2}
+                  value={slotValues[slot] || ''}
+                  onChange={(e) => handleSlotChange(slot, e.target.value)}
+                  placeholder={`Provide details for ${label.toLowerCase()}...`}
+                  className="w-full bg-[#161F30] border border-[#22314D] rounded-lg p-2 text-xs text-[#F3F4F6] focus:border-[#38BDF8] outline-none resize-none"
+                />
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Style Profile Option */}
+        {styleProfileData && (
+          <label className="flex items-center gap-2 text-xs text-[#9CA3AF] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={includeStyleProfile}
+              onChange={(e) => setIncludeStyleProfile(e.target.checked)}
+              className="rounded border-[#22314D] bg-[#161F30] text-[#38BDF8] outline-none"
+            />
+            Inject Style Profile ({styleProfileData.derived.avgSentenceLength.toFixed(0)}w avg)
+          </label>
+        )}
+
+        {/* Generate / Action Button */}
+        <div className="flex gap-2">
+          {!isGenerating ? (
+            <button
+              onClick={handleGenerate}
+              disabled={computedTemplate.slots.some((s) => !slotValues[s]?.trim())}
+              className="flex-1 py-2 text-xs font-semibold bg-gradient-to-r from-[#0077B5] to-[#38BDF8] text-white rounded-lg hover:opacity-90 disabled:opacity-40 transition-opacity"
+            >
+              Generate Draft
+            </button>
+          ) : (
+            <button
+              onClick={handleCancelGeneration}
+              className="flex-1 py-2 text-xs font-semibold bg-red-950/40 border border-red-900 text-red-400 rounded-lg hover:bg-red-950/60 transition-colors animate-pulse"
+            >
+              {isPolishing ? 'Cancel Polishing...' : 'Stop Generating'}
+            </button>
+          )}
+        </div>
+      </div>
+
       {/* Generated Result Pane */}
       {(generatedText || isGenerating || error) && (
-        <div className="border-t border-[rgba(148,171,255,0.10)] pt-4 mt-auto space-y-3">
+        <div className="border-t border-[rgba(148,171,255,0.10)] pt-4 mt-auto space-y-4">
           <div className="flex justify-between items-center text-xs">
             <span className="font-semibold text-white">Result Pane</span>
-            {selectedModel && activeTemplate && (
-              <span className="text-[10px] text-[#9CA3AF] font-mono">
-                {selectedModel} ({activeTemplate.id})
+            {isPolishing && (
+              <span className="text-[10px] text-yellow-400 font-mono animate-pulse">
+                Polishing draft (anti-AI pass)...
               </span>
             )}
           </div>
@@ -335,32 +538,67 @@ export default function AIStudio({ onInsert, currentEditorText }: AIStudioProps)
             </div>
           )}
 
-          {generatedText && (
+          {!antiAIPasses && antiAIIssues.length > 0 && (
+            <div className="p-3 bg-yellow-950/20 border border-yellow-900/50 text-yellow-400 rounded-lg text-xs space-y-1">
+              <div className="font-semibold">Polishing draft to resolve AI-like patterns:</div>
+              <ul className="list-disc pl-4 space-y-0.5">
+                {antiAIIssues.map((issue, idx) => (
+                  <li key={idx}>{issue}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* Prompt-driven Hook Picker UI (Equal weight visual moment) */}
+          {parsedPackage && parsedPackage.hooks.length > 0 && (
+            <div className="space-y-2">
+              <label className="text-[10px] uppercase tracking-wider text-[#93A5C4]">Surfaced Hooks (Select One)</label>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                {parsedPackage.hooks.map((h, i) => (
+                  <button
+                    key={i}
+                    onClick={() => setSelectedHookIndex(i)}
+                    className={`p-3 rounded-lg border text-left text-xs transition-all ${
+                      selectedHookIndex === i
+                        ? 'bg-[#1E3A8A] border-[#38BDF8] text-white font-medium shadow-lg'
+                        : 'bg-[#161F30] border-[#22314D] text-[#93A5C4] hover:border-[#38BDF8]/50 hover:bg-[#1E293B]'
+                    }`}
+                  >
+                    <div className="text-[9px] uppercase tracking-wider font-bold mb-1 opacity-70">
+                      {h.family} Hook
+                    </div>
+                    <div className="line-clamp-2 leading-relaxed">
+                      {h.text}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {generatedText && parsedPackage && (
             <div className="bg-[#0B0F19] border border-[#22314D] rounded-lg p-3 text-xs font-sans text-[#F3F4F6] whitespace-pre-wrap max-h-[250px] overflow-y-auto leading-relaxed">
-              {generatedText}
+              {/* Preview with the chosen hook swap */}
+              <span className="text-[#38BDF8] font-semibold">
+                {parsedPackage.hooks[selectedHookIndex]?.text || ''}
+              </span>
+              {`\n\n${parsedPackage.body}\n\n${parsedPackage.cta}\n\n${parsedPackage.hashtags.join(' ')}`}
             </div>
           )}
 
           {generatedText && !isGenerating && (
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               <button
-                onClick={() => onInsert(generatedText, activeTemplate?.id || 'raw')}
-                className="py-1.5 text-[10px] font-semibold bg-[#22314D] hover:bg-[#38BDF8] text-white rounded transition-colors"
+                onClick={handleInsert}
+                className="py-1.5 text-xs font-semibold bg-[#22314D] hover:bg-[#38BDF8] text-white rounded transition-colors"
               >
-                Insert Editor
+                Insert to Editor
               </button>
               <button
                 onClick={handleGenerate}
-                className="py-1.5 text-[10px] font-semibold bg-[#131D31] hover:bg-[#22314D] text-[#38BDF8] rounded border border-[#22314D] transition-colors"
+                className="py-1.5 text-xs font-semibold bg-[#131D31] hover:bg-[#22314D] text-[#38BDF8] rounded border border-[#22314D] transition-colors"
               >
                 Regenerate
-              </button>
-              <button
-                onClick={handleRegenerateHook}
-                className="py-1.5 text-[10px] font-semibold bg-[#131D31] hover:bg-[#22314D] text-[#38BDF8] rounded border border-[#22314D] transition-colors"
-                title="Rewrite only the hook of the generated text"
-              >
-                Tune Hook
               </button>
             </div>
           )}

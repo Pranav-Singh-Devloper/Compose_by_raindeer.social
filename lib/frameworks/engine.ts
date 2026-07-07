@@ -5,6 +5,12 @@ export interface Template {
   slots: string[];
   system: string;
   fewshot: { input: string; output: string }[];
+  goal: string;
+  inputType: string;
+  recommendedHookFamily: string;
+  matchedCtaType: string;
+  lengthTarget: string;
+  guardrailNote: string;
 }
 
 export interface DerivedStyleTraits {
@@ -24,6 +30,46 @@ export interface ChatMessage {
   content: string;
 }
 
+export interface IntakeVariables {
+  persona: string;
+  niche: string;
+  audience: string;
+  geography: string;
+  language: string;
+  primaryMetric: 'reach' | 'followers' | 'DMs' | 'comments';
+  inputMode: 'topic' | 'story' | 'ideate';
+  voice: 'contrarian' | 'warm' | 'data' | 'punchy';
+  format: 'text' | 'carousel' | 'video' | 'surprise-me';
+}
+
+/**
+ * Auto-selects the best template based on user intake variables.
+ */
+export function selectTemplate(variables: IntakeVariables, templates: Template[]): Template {
+  const isStory = variables.inputMode === 'story';
+  const targetGoal = variables.primaryMetric;
+
+  // Filter templates matching inputType
+  let candidates = templates.filter(t => t.inputType === (isStory ? 'story' : 'topic'));
+  if (candidates.length === 0) {
+    candidates = templates;
+  }
+
+  // Find goal matches
+  if (targetGoal === 'comments') {
+    const match = candidates.find(t => t.id === 'contrarian' || t.id === 'observation-question');
+    if (match) return match;
+  } else if (targetGoal === 'DMs') {
+    const match = candidates.find(t => t.id === 'before-after-case-study');
+    if (match) return match;
+  } else if (targetGoal === 'reach' || targetGoal === 'followers') {
+    const match = candidates.find(t => t.id === 'how-to' || t.id === 'story-lesson');
+    if (match) return match;
+  }
+
+  return candidates[0] || templates[0];
+}
+
 /**
  * Compiles user inputs, optional style profile, and research context into ChatMessages.
  */
@@ -31,12 +77,26 @@ export function buildMessages(
   template: Template,
   slotValues: Record<string, string>,
   styleProfile?: StyleProfile | null,
-  research?: string | null
+  research?: string | null,
+  variables?: IntakeVariables | null
 ): ChatMessage[] {
   // 1. Build the system prompt
   let systemContent = template.system;
 
-  // 2. Append style profile traits if present
+  // Inject intake context instructions
+  if (variables) {
+    systemContent += `\n\n[INTAKE CONTEXT]\n`;
+    systemContent += `- Persona: ${variables.persona}\n`;
+    systemContent += `- Niche/Industry: ${variables.niche}\n`;
+    systemContent += `- Target Audience: ${variables.audience}\n`;
+    systemContent += `- Geography/Timezone Anchor: ${variables.geography}\n`;
+    systemContent += `- Language: ${variables.language}\n`;
+    systemContent += `- Primary Metric Goal: ${variables.primaryMetric}\n`;
+    systemContent += `- Writing Voice Style: ${variables.voice}\n`;
+    systemContent += `- Output Format: ${variables.format}\n`;
+  }
+
+  // Append style profile traits if present
   if (styleProfile?.derived) {
     const traits = styleProfile.derived;
     systemContent += `\n\n[STYLE PROFILE GUIDELINES]\n`;
@@ -47,11 +107,25 @@ export function buildMessages(
     systemContent += `Emulate the sentence length, line break rhythm, and tone described in the style profile above. Do not diverge from these formatting styles.`;
   }
 
-  // 3. Append research context instructions if present
+  // Append research context instructions if present
   if (research) {
     systemContent += `\n\n[RESEARCH CONTEXT]\n${research}\n\n`;
     systemContent += `Integrate the above research facts into the post. When using facts, cite the sources naturally in text (e.g. "According to TechCrunch..." or "a recent report by Gartner indicates..."). Do NOT use markdown links, only plain text citations.`;
   }
+
+  // Force output structure rules
+  systemContent += `\n\n[CRITICAL OUTPUT FORMAT]\n`;
+  systemContent += `You MUST output your response in this exact format with dividers. Do not add any text before or after the markers:\n`;
+  systemContent += `---HOOKS---\n`;
+  systemContent += `[Curiosity]: <hook text>\n`;
+  systemContent += `[Contrarian]: <hook text>\n`;
+  systemContent += `[Data]: <hook text>\n`;
+  systemContent += `---BODY---\n`;
+  systemContent += `<body text matching the skeletal rhythm, double spacing between paragraphs, and length targets>\n`;
+  systemContent += `---CTA---\n`;
+  systemContent += `<one signal-hierarchy CTA matched to goal. No vague 'Thoughts?', no engagement bait>\n`;
+  systemContent += `---HASHTAGS---\n`;
+  systemContent += `#tag1 #tag2 #tag3`;
 
   // 4. Build user input string by interpolating slot values
   const userLines = template.slots.map((slot) => {
@@ -76,4 +150,79 @@ export function buildMessages(
   messages.push({ role: 'user', content: userContent });
 
   return messages;
+}
+
+export interface GeneratedPackage {
+  hooks: { family: string; text: string }[];
+  body: string;
+  cta: string;
+  hashtags: string[];
+}
+
+/**
+ * Parses the structured output back into hook candidates, body, and CTA.
+ */
+export function parseGeneratedPost(rawText: string): GeneratedPackage {
+  const hooks: { family: string; text: string }[] = [];
+  let body = '';
+  let cta = '';
+  const hashtags: string[] = [];
+
+  // Parse hooks
+  const hooksMatch = rawText.match(/---HOOKS---([\s\S]*?)---BODY---/i);
+  if (hooksMatch) {
+    const hooksBlock = hooksMatch[1];
+    const hookLines = hooksBlock.split('\n');
+    for (const line of hookLines) {
+      const match = line.match(/^\[(.*?)\]:\s*(.*)/i);
+      if (match) {
+        hooks.push({
+          family: match[1].trim(),
+          text: match[2].trim()
+        });
+      }
+    }
+  }
+
+  // Parse body
+  const bodyMatch = rawText.match(/---BODY---([\s\S]*?)---CTA---/i);
+  if (bodyMatch) {
+    body = bodyMatch[1].trim();
+  } else {
+    // Try fallback body extraction
+    const fallbackMatch = rawText.match(/---BODY---([\s\S]*?)(?:---HASHTAGS---|---CTA---|$)/i);
+    if (fallbackMatch) {
+      body = fallbackMatch[1].trim();
+    }
+  }
+
+  // Parse CTA
+  const ctaMatch = rawText.match(/---CTA---([\s\S]*?)---HASHTAGS---/i);
+  if (ctaMatch) {
+    cta = ctaMatch[1].trim();
+  } else {
+    const ctaFallbackMatch = rawText.match(/---CTA---([\s\S]*?)$/i);
+    if (ctaFallbackMatch) {
+      const parts = ctaFallbackMatch[1].split('---HASHTAGS---');
+      cta = parts[0].trim();
+    }
+  }
+
+  // Parse hashtags
+  const hashtagsMatch = rawText.match(/---HASHTAGS---([\s\S]*?)$/i);
+  if (hashtagsMatch) {
+    const tags = hashtagsMatch[1].match(/#\w+/g);
+    if (tags) {
+      hashtags.push(...tags);
+    }
+  }
+
+  // Fallbacks if formatting parsing failed entirely
+  if (hooks.length === 0) {
+    const lines = rawText.split('\n').filter(l => l.trim().length > 0);
+    hooks.push({ family: 'Default', text: lines[0] || '' });
+    body = lines.slice(1).join('\n\n');
+  }
+
+  return { hooks, body, cta, hashtags };
 }
