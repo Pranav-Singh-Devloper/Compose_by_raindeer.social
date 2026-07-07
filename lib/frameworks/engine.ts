@@ -204,58 +204,61 @@ export function parseGeneratedPost(rawText: string): GeneratedPackage {
   let cta = '';
   const hashtags: string[] = [];
 
-  // Parse hooks
-  const hooksMatch = rawText.match(/---HOOKS---([\s\S]*?)---BODY---/i);
+  // Remove square brackets around section names if present (e.g. [---HOOKS---] -> ---HOOKS---)
+  let cleanRaw = rawText.replace(/\[\s*(---HOOKS---|---BODY---|---CTA---|---HASHTAGS---)\s*\]/gi, '$1');
+
+  // Strip any accidental duplicates or inline occurrences of section names
+  const stripDelimiters = (txt: string) => {
+    return txt
+      .replace(/---HOOKS---/gi, '')
+      .replace(/---BODY---/gi, '')
+      .replace(/---CTA---/gi, '')
+      .replace(/---HASHTAGS---/gi, '')
+      .trim();
+  };
+
+  // Extract blocks by splitting or match regex with generous whitespace tolerance
+  const hooksMatch = cleanRaw.match(/---HOOKS---([\s\S]*?)(?:---BODY---|---CTA---|---HASHTAGS---|$)/i);
   if (hooksMatch) {
-    const hooksBlock = hooksMatch[1];
+    const hooksBlock = stripDelimiters(hooksMatch[1]);
     const hookLines = hooksBlock.split('\n');
     for (const line of hookLines) {
       const match = line.match(/^\[(.*?)\]:\s*(.*)/i);
       if (match) {
         hooks.push({
-          family: match[1].trim(),
-          text: match[2].trim()
+          family: stripDelimiters(match[1]),
+          text: stripDelimiters(match[2])
         });
       }
     }
   }
 
-  // Parse body
-  const bodyMatch = rawText.match(/---BODY---([\s\S]*?)---CTA---/i);
+  const bodyMatch = cleanRaw.match(/---BODY---([\s\S]*?)(?:---CTA---|---HASHTAGS---|$)/i);
   if (bodyMatch) {
-    body = bodyMatch[1].trim();
-  } else {
-    // Try fallback body extraction
-    const fallbackMatch = rawText.match(/---BODY---([\s\S]*?)(?:---HASHTAGS---|---CTA---|$)/i);
-    if (fallbackMatch) {
-      body = fallbackMatch[1].trim();
-    }
+    body = stripDelimiters(bodyMatch[1]);
   }
 
-  // Parse CTA
-  const ctaMatch = rawText.match(/---CTA---([\s\S]*?)---HASHTAGS---/i);
+  const ctaMatch = cleanRaw.match(/---CTA---([\s\S]*?)(?:---HASHTAGS---|$)/i);
   if (ctaMatch) {
-    cta = ctaMatch[1].trim();
-  } else {
-    const ctaFallbackMatch = rawText.match(/---CTA---([\s\S]*?)$/i);
-    if (ctaFallbackMatch) {
-      const parts = ctaFallbackMatch[1].split('---HASHTAGS---');
-      cta = parts[0].trim();
-    }
+    cta = stripDelimiters(ctaMatch[1]);
   }
 
-  // Parse hashtags
-  const hashtagsMatch = rawText.match(/---HASHTAGS---([\s\S]*?)$/i);
+  const hashtagsMatch = cleanRaw.match(/---HASHTAGS---([\s\S]*?)$/i);
   if (hashtagsMatch) {
-    const tags = hashtagsMatch[1].match(/#\w+/g);
+    const tagsBlock = stripDelimiters(hashtagsMatch[1]);
+    const tags = tagsBlock.match(/#\w+/g);
     if (tags) {
-      hashtags.push(...tags);
+      for (const t of tags) {
+        if (!hashtags.includes(t)) {
+          hashtags.push(t);
+        }
+      }
     }
   }
 
   // Fallbacks if formatting parsing failed entirely
   if (hooks.length === 0) {
-    const lines = rawText.split('\n').filter(l => l.trim().length > 0);
+    const lines = cleanRaw.split('\n').map(l => stripDelimiters(l)).filter(l => l.length > 0);
     hooks.push({ family: 'Default', text: lines[0] || '' });
     body = lines.slice(1).join('\n\n');
   }

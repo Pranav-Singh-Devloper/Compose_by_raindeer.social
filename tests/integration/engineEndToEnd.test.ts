@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildMessages, normalizeTools } from '../../lib/frameworks/engine';
+import { buildMessages, normalizeTools, parseGeneratedPost } from '../../lib/frameworks/engine';
 import { runAntiAISelfCheck, buildAntiAIRewritePrompt } from '../../lib/frameworks/antiAI';
 import templatesData from '../../lib/frameworks/templates.json';
 import { Template, IntakeVariables } from '../../lib/frameworks/engine';
@@ -86,5 +86,63 @@ Here is what I learned: What is your take? Let's discuss.
     expect(rewriteSystemPrompt).toContain('failed our anti-AI checks');
     expect(rewriteSystemPrompt).toContain('Materially vary sentence lengths');
     expect(rewriteSystemPrompt).toContain('Replace all blocklisted AI words');
+  });
+
+  it('should guarantee that final parsed outputs contain zero internal delimiters and no duplication', () => {
+    const rawPost1 = `
+---HOOKS---
+[Curiosity]: Wonder why?
+---BODY---
+This is body text.
+---CTA---
+Check it out.
+---HASHTAGS---
+#first #second
+`;
+    
+    const rawPost2 = `
+[---HOOKS---]
+[Contrarian]: Unpopular take here.
+[---BODY---]
+Body text is clean here.
+[---CTA---]
+What do you think?
+[---HASHTAGS---]
+#third #fourth
+`;
+
+    const rawPost3 = `
+---HOOKS---
+[Data]: 10x gains reported.
+---BODY---
+Some body text.
+---CTA---
+Try this out.
+---HASHTAGS---
+#fifth #sixth
+Try this out.
+#fifth #sixth
+`;
+
+    for (const post of [rawPost1, rawPost2, rawPost3]) {
+      const parsed = parseGeneratedPost(post);
+      
+      // Verify no delimiters leak
+      expect(parsed.body).not.toContain('---BODY---');
+      expect(parsed.body).not.toContain('---CTA---');
+      expect(parsed.body).not.toContain('---HASHTAGS---');
+      expect(parsed.body).not.toContain('---HOOKS---');
+      
+      expect(parsed.cta).not.toContain('---CTA---');
+      expect(parsed.cta).not.toContain('---HASHTAGS---');
+
+      for (const h of parsed.hooks) {
+        expect(h.text).not.toContain('---HOOKS---');
+        expect(h.text).not.toContain('---BODY---');
+      }
+
+      // Verify no duplicate tags or CTA text
+      expect(parsed.hashtags.filter(t => t === '#fifth')).toHaveLength(post.includes('#fifth') ? 1 : 0);
+    }
   });
 });

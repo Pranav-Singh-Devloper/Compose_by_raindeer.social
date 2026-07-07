@@ -143,4 +143,28 @@ Save this post!
     expect(parsed.cta).toBe('Save this post!');
     expect(parsed.hashtags).toEqual(['#tag1', '#tag2']);
   });
+
+  it('should be robust to formatting variance and strip all internal delimiters unconditionally', () => {
+    const rawPostWithSquareBracketsAndDuplicates = `
+[---HOOKS---]
+[Curiosity]: Curiosity got me.
+[Contrarian]: Most think AI is just a tool.
+[Data]: The numbers are in.
+---BODY---
+This is the body text.
+---CTA---
+What is the biggest application?
+---HASHTAGS---
+#AgenticAI #LangGraph
+What's the biggest potential application of agentic AI in 5 years?
+#AgenticAI #LangGraph
+`;
+    const parsed = parseGeneratedPost(rawPostWithSquareBracketsAndDuplicates);
+    expect(parsed.hooks).toHaveLength(3);
+    expect(parsed.hooks[0].text).not.toContain('---HOOKS---');
+    expect(parsed.body).not.toContain('---BODY---');
+    expect(parsed.cta).not.toContain('---CTA---');
+    expect(parsed.cta).not.toContain('---HASHTAGS---');
+    expect(parsed.hashtags).toEqual(['#AgenticAI', '#LangGraph']);
+  });
 });
