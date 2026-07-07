@@ -195,7 +195,6 @@ export default function AIStudio({ onInsert, currentEditorText: _currentEditorTe
     }
 
     try {
-      // 2. Initial Generation Pass
       const variables = { persona, niche, audience, geography, language, primaryMetric, inputMode, voice, format };
       const messages = buildMessages(
         computedTemplate,
@@ -205,28 +204,45 @@ export default function AIStudio({ onInsert, currentEditorText: _currentEditorTe
         variables
       );
 
-      const firstPassResult = await streamFromGroq(messages);
+      let attempts = 0;
+      const maxAttempts = 3;
+      let finalOutput = '';
+      let isFinalPassValid = false;
 
-      // 3. Post-Draft Anti-AI Self-Check Pass
-      const checkResult = runAntiAISelfCheck(firstPassResult);
-      setAntiAIPasses(checkResult.passes);
-      setAntiAIIssues(checkResult.issues);
-
-      if (!checkResult.passes) {
-        // Trigger Second LLM Pass for polishing structural tells
-        setIsPolishing(true);
-        const rewriteMessages = buildAntiAIRewritePrompt(firstPassResult, checkResult.issues);
-        
-        // Accumulate polished text in generatedText
+      while (attempts < maxAttempts) {
+        attempts++;
+        setIsPolishing(false);
         setGeneratedText('');
-        const polishedResult = await streamFromGroq(rewriteMessages);
-        
-        // Final fallback cosmetic swap as a safety net
-        const finalCheck = runAntiAISelfCheck(polishedResult);
-        setGeneratedText(finalCheck.cleanedText);
-        setAntiAIPasses(true);
-        setAntiAIIssues([]);
+
+        const firstPassResult = await streamFromGroq(messages);
+        const checkResult = runAntiAISelfCheck(firstPassResult);
+        setAntiAIPasses(checkResult.passes);
+        setAntiAIIssues(checkResult.issues);
+
+        let currentDraft = firstPassResult;
+        if (!checkResult.passes) {
+          setIsPolishing(true);
+          const rewriteMessages = buildAntiAIRewritePrompt(firstPassResult, checkResult.issues);
+          setGeneratedText('');
+          const polishedResult = await streamFromGroq(rewriteMessages);
+          const finalCheck = runAntiAISelfCheck(polishedResult);
+          currentDraft = finalCheck.cleanedText;
+          setAntiAIPasses(true);
+          setAntiAIIssues([]);
+        }
+
+        const parsed = parseGeneratedPost(currentDraft);
+        finalOutput = currentDraft;
+
+        if (parsed.isValid) {
+          isFinalPassValid = true;
+          break;
+        } else if (attempts < maxAttempts) {
+          console.warn(`[AIStudio] Attempt ${attempts} generated invalid structure/JSON. Retrying...`);
+        }
       }
+
+      setGeneratedText(finalOutput);
     } catch (err: unknown) {
       if (err instanceof Error && err.name === 'AbortError') return;
       setError(err instanceof Error ? err.message : 'Failed to generate post');

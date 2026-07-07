@@ -150,17 +150,17 @@ export function buildMessages(
 
   // Force output structure rules
   systemContent += `\n\n[CRITICAL OUTPUT FORMAT]\n`;
-  systemContent += `You MUST output your response in this exact format with dividers. Do not add any text before or after the markers:\n`;
-  systemContent += `---HOOKS---\n`;
-  systemContent += `[Curiosity]: <hook text>\n`;
-  systemContent += `[Contrarian]: <hook text>\n`;
-  systemContent += `[Data]: <hook text>\n`;
-  systemContent += `---BODY---\n`;
-  systemContent += `<body text matching the skeletal rhythm, double spacing between paragraphs, and length targets>\n`;
-  systemContent += `---CTA---\n`;
-  systemContent += `<one signal-hierarchy CTA matched to goal. No vague 'Thoughts?', no engagement bait. Place exactly ONE CTA sentence/phrase in this section. Do NOT write any transition sentences or list lessons inside the ---CTA--- section.>\n`;
-  systemContent += `---HASHTAGS---\n`;
-  systemContent += `#tag1 #tag2 #tag3`;
+  systemContent += `You MUST output your response in this exact JSON format. Do not add any text before or after the JSON block:\n`;
+  systemContent += `{\n`;
+  systemContent += `  "hooks": [\n`;
+  systemContent += `    { "family": "<Hook Family 1>", "text": "<hook text>" },\n`;
+  systemContent += `    { "family": "<Hook Family 2>", "text": "<hook text>" },\n`;
+  systemContent += `    { "family": "<Hook Family 3>", "text": "<hook text>" }\n`;
+  systemContent += `  ],\n`;
+  systemContent += `  "body": "<body text matching the skeletal rhythm, double spacing between paragraphs, and length targets>",\n`;
+  systemContent += `  "cta": "<one signal-hierarchy CTA matched to goal. No vague 'Thoughts?', no engagement bait. Place exactly ONE CTA sentence/phrase. Do NOT write any transition sentences or list lessons.>",\n`;
+  systemContent += `  "hashtags": ["#tag1", "#tag2", "#tag3"]\n`;
+  systemContent += `}`;
 
   // 4. Build user input string by interpolating and normalizing slot values
   const userLines = template.slots.map((slot) => {
@@ -333,7 +333,21 @@ export function parseGeneratedPost(rawText: string): GeneratedPackage {
   }
 
   // 3. Evaluate validity
-  let isValid = (hooks.length > 0 && body.length > 0 && cta.length > 0);
+  let isValid = (hooks.length === 3 && body.trim().length > 0 && cta.trim().length > 0);
+
+  if (isValid) {
+    for (const h of hooks) {
+      const familyLower = h.family.toLowerCase();
+      if (familyLower === 'default' || familyLower === '') {
+        isValid = false;
+        break;
+      }
+      if (body.includes(h.text)) {
+        isValid = false;
+        break;
+      }
+    }
+  }
 
   // Fallback to unstructured parsing if everything failed
   if (hooks.length === 0 || body.length === 0) {

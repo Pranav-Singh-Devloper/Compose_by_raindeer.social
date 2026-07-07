@@ -207,5 +207,39 @@ What's the biggest potential application of agentic AI in 5 years?
 
     const parsedGarbage = parseGeneratedPost("This is raw text without any dividers or JSON structure whatsoever.");
     expect(parsedGarbage.isValid).toBe(false);
+
+    // Default hook family fallback -> invalid
+    const rawDefaultFamily = JSON.stringify({
+      hooks: [{ family: 'Default', text: 'Some hook' }],
+      body: 'Clean body',
+      cta: 'CTA',
+      hashtags: []
+    });
+    expect(parseGeneratedPost(rawDefaultFamily).isValid).toBe(false);
+
+    // Fewer than 3 hooks -> invalid
+    const rawFewerHooks = JSON.stringify({
+      hooks: [
+        { family: 'Curiosity', text: 'Hook 1' },
+        { family: 'Contrarian', text: 'Hook 2' }
+      ],
+      body: 'Clean body',
+      cta: 'CTA',
+      hashtags: []
+    });
+    expect(parseGeneratedPost(rawFewerHooks).isValid).toBe(false);
+
+    // Hook text leaks inside body -> invalid
+    const rawHookLeak = JSON.stringify({
+      hooks: [
+        { family: 'Curiosity', text: 'Hook 1 leak' },
+        { family: 'Contrarian', text: 'Hook 2' },
+        { family: 'Data', text: 'Hook 3' }
+      ],
+      body: 'Clean body Hook 1 leak text here.',
+      cta: 'CTA',
+      hashtags: []
+    });
+    expect(parseGeneratedPost(rawHookLeak).isValid).toBe(false);
   });
 });
