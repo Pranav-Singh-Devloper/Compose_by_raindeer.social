@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { signIn } from 'next-auth/react';
 import { Preview } from '@/components/Preview';
@@ -19,7 +19,7 @@ import Link from 'next/link';
 import AIStudio from '@/components/AIStudio';
 import { suggest } from '@/lib/schedule/besttime';
 
-export default function EditorPage() {
+function EditorPageInner() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const postId = searchParams.get('id');
@@ -1158,5 +1158,19 @@ export default function EditorPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function EditorPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#070B14] flex items-center justify-center text-[#93A5C4]">
+          <div className="text-center font-mono">Loading draft...</div>
+        </div>
+      }
+    >
+      <EditorPageInner />
+    </Suspense>
   );
 }
