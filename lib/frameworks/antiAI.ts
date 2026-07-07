@@ -127,8 +127,15 @@ export function runAntiAISelfCheck(text: string): AntiAICheckResult {
     }
   }
 
+  const passes = issues.length === 0;
+  if (!passes) {
+    console.log(`[ENGINE] Anti-AI self-check failed. Issues: ${JSON.stringify(issues)}. Triggering LLM rewrite/polish pass...`);
+  } else {
+    console.log(`[ENGINE] Anti-AI self-check passed successfully.`);
+  }
+
   return {
-    passes: issues.length === 0,
+    passes,
     issues,
     cleanedText
   };

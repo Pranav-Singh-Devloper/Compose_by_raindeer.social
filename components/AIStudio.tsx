@@ -13,10 +13,10 @@ import { hasConcreteSpecifics, getSpecificityQuestion, runAntiAISelfCheck, build
 
 interface AIStudioProps {
   onInsert: (text: string, frameworkId: string) => void;
-  _currentEditorText?: string;
+  currentEditorText: string;
 }
 
-export default function AIStudio({ onInsert, _currentEditorText }: AIStudioProps) {
+export default function AIStudio({ onInsert, currentEditorText: _currentEditorText }: AIStudioProps) {
   // Strategy Blueprint (9 variables)
   const [persona, setPersona] = useState('Founder');
   const [niche, setNiche] = useState('Tech');

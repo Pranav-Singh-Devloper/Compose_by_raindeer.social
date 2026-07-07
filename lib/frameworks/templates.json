@@ -3,7 +3,7 @@
     "id": "story-lesson",
     "name": "Story → Lesson (Narrative)",
     "description": "Start with a high-impact hook mid-scene/mid-emotion, share the struggle/turning point, and resolve with a portable lesson and community question.",
-    "slots": ["story", "key_lesson", "audience"],
+    "slots": ["story", "key_lesson"],
     "goal": "relatability",
     "inputType": "story",
     "recommendedHookFamily": "pain-point-confession",

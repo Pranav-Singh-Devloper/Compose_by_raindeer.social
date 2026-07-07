@@ -70,6 +70,23 @@ export function selectTemplate(variables: IntakeVariables, templates: Template[]
   return candidates[0] || templates[0];
 }
 
+export function normalizeTools(text: string): string {
+  let normalized = text;
+  const mappings: Record<string, string> = {
+    '\\blangraph\\b': 'LangGraph',
+    '\\blangchain\\b': 'LangChain',
+    '\\bnextjs\\b': 'Next.js',
+    '\\btailwind\\b': 'Tailwind CSS',
+    '\\btypescript\\b': 'TypeScript',
+    '\\bjavascript\\b': 'JavaScript',
+    '\\bpostgres\\b': 'PostgreSQL'
+  };
+  for (const [pattern, replacement] of Object.entries(mappings)) {
+    normalized = normalized.replace(new RegExp(pattern, 'gi'), replacement);
+  }
+  return normalized;
+}
+
 /**
  * Compiles user inputs, optional style profile, and research context into ChatMessages.
  */
@@ -80,12 +97,11 @@ export function buildMessages(
   research?: string | null,
   variables?: IntakeVariables | null
 ): ChatMessage[] {
-  // 1. Build the system prompt
-  let systemContent = template.system;
-
-  // Inject intake context instructions
+  // 1. Build the system prompt with strategy variables at the very top
+  let systemContent = '';
+  
   if (variables) {
-    systemContent += `\n\n[INTAKE CONTEXT]\n`;
+    systemContent += `[STRATEGIC PROFILE]\n`;
     systemContent += `- Persona: ${variables.persona}\n`;
     systemContent += `- Niche/Industry: ${variables.niche}\n`;
     systemContent += `- Target Audience: ${variables.audience}\n`;
@@ -93,8 +109,27 @@ export function buildMessages(
     systemContent += `- Language: ${variables.language}\n`;
     systemContent += `- Primary Metric Goal: ${variables.primaryMetric}\n`;
     systemContent += `- Writing Voice Style: ${variables.voice}\n`;
-    systemContent += `- Output Format: ${variables.format}\n`;
+    systemContent += `- Output Format: ${variables.format}\n\n`;
+
+    // Voice-specific directions
+    systemContent += `[VOICE STYLE RULES]\n`;
+    if (variables.voice === 'contrarian') {
+      systemContent += `Adopt a bold, counter-consensus perspective that challenges common industry assumptions. Write with conviction and support your take with logical, defensible arguments.\n\n`;
+    } else if (variables.voice === 'warm') {
+      systemContent += `Write with warmth, empathy, and relatable human tone. Focus on community, growth, and support.\n\n`;
+    } else if (variables.voice === 'data') {
+      systemContent += `Write with analytical focus. Rely heavily on concrete numbers, percentages, statistics, and logical derivations.\n\n`;
+    } else if (variables.voice === 'punchy') {
+      systemContent += `Write in short, sharp sentences with high impact. Minimize filler and transition words to maintain speed.\n\n`;
+    }
   }
+
+  // Inject strict non-fabrication constraint
+  systemContent += `[CRITICAL TRUTH GUARDRAIL]\n`;
+  systemContent += `Do NOT fabricate or invent any specific details, results, tools, achievements, numbers, or anecdotes that are not explicitly provided in the user's inputs. If the user's inputs are thin, write a simple post focusing ONLY on the provided facts. Never hallucinate achievements or outcomes. Do not invent project names, domains, or results (e.g. do not invent game level generation details or image/text/music models if they were not in the story).\n\n`;
+
+  systemContent += `[TEMPLATE INSTRUCTIONS]\n`;
+  systemContent += template.system;
 
   // Append style profile traits if present
   if (styleProfile?.derived) {
@@ -123,14 +158,15 @@ export function buildMessages(
   systemContent += `---BODY---\n`;
   systemContent += `<body text matching the skeletal rhythm, double spacing between paragraphs, and length targets>\n`;
   systemContent += `---CTA---\n`;
-  systemContent += `<one signal-hierarchy CTA matched to goal. No vague 'Thoughts?', no engagement bait>\n`;
+  systemContent += `<one signal-hierarchy CTA matched to goal. No vague 'Thoughts?', no engagement bait. Place exactly ONE CTA sentence/phrase in this section. Do NOT write any transition sentences or list lessons inside the ---CTA--- section.>\n`;
   systemContent += `---HASHTAGS---\n`;
   systemContent += `#tag1 #tag2 #tag3`;
 
-  // 4. Build user input string by interpolating slot values
+  // 4. Build user input string by interpolating and normalizing slot values
   const userLines = template.slots.map((slot) => {
     const humanName = slot.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
-    const val = slotValues[slot] || '';
+    const rawVal = slotValues[slot] || '';
+    const val = normalizeTools(rawVal);
     return `${humanName}: ${val}`;
   });
   const userContent = userLines.join('\n');
