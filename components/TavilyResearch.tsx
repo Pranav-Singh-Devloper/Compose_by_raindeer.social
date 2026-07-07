@@ -55,7 +55,7 @@ export default function TavilyResearch({
 
     setLoading(true);
     try {
-      const res = await fetch('/app/api/proxy/tavily/search', {
+      const res = await fetch('/api/proxy/tavily/search', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -120,7 +120,7 @@ export default function TavilyResearch({
 
     setLoading(true);
     try {
-      const res = await fetch('/app/api/proxy/tavily/extract', {
+      const res = await fetch('/api/proxy/tavily/extract', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

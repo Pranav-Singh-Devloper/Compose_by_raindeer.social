@@ -73,7 +73,7 @@ export default function ModelPicker({
 
       if (active) setLoading(true);
       try {
-        const res = await fetch('/app/api/proxy/groq/models', {
+        const res = await fetch('/api/proxy/groq/models', {
           headers: { 'Authorization': `Bearer ${rawKey}` },
         });
 
