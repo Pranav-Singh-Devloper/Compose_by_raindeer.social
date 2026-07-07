@@ -11,6 +11,9 @@ const createSchema = z.object({
   bodyFormatted: z.string().optional().default(''),
   firstComment: z.string().optional().nullable(),
   framework: z.string().optional().nullable(),
+  geography: z.string().optional().nullable(),
+  format: z.string().optional().nullable(),
+  niche: z.string().optional().nullable(),
 });
 
 const updateSchema = z.object({
@@ -19,6 +22,9 @@ const updateSchema = z.object({
   bodyFormatted: z.string().optional(),
   firstComment: z.string().optional().nullable(),
   framework: z.string().optional().nullable(),
+  geography: z.string().optional().nullable(),
+  format: z.string().optional().nullable(),
+  niche: z.string().optional().nullable(),
   status: z.enum(['draft', 'scheduled', 'publishing', 'published', 'failed']).optional(),
   scheduledAt: z.string().datetime().optional().nullable(),
 });
@@ -41,6 +47,7 @@ export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get('id');
+    const statusParam = searchParams.get('status');
 
     if (id) {
       const [singlePost] = await db
@@ -55,10 +62,15 @@ export async function GET(req: Request) {
       return NextResponse.json(singlePost);
     }
 
+    const conditions = [eq(posts.userId, userId)];
+    if (statusParam) {
+      conditions.push(eq(posts.status, statusParam));
+    }
+
     const userPosts = await db
       .select()
       .from(posts)
-      .where(eq(posts.userId, userId))
+      .where(and(...conditions))
       .orderBy(desc(posts.updatedAt));
     return NextResponse.json(userPosts);
   } catch (error) {
@@ -84,7 +96,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Bad Request', details: parsed.error.format() }, { status: 400 });
     }
 
-    const { bodyRaw, bodyFormatted, firstComment, framework } = parsed.data;
+    const { bodyRaw, bodyFormatted, firstComment, framework, geography, format, niche } = parsed.data;
 
     const [newPost] = await db
       .insert(posts)
@@ -94,6 +106,9 @@ export async function POST(req: Request) {
         bodyFormatted,
         firstComment,
         framework,
+        geography,
+        format,
+        niche,
         status: 'draft',
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -141,6 +156,9 @@ export async function PUT(req: Request) {
       bodyFormatted?: string;
       firstComment?: string | null;
       framework?: string | null;
+      geography?: string | null;
+      format?: string | null;
+      niche?: string | null;
       status?: 'draft' | 'scheduled' | 'publishing' | 'published' | 'failed';
       scheduledAt?: Date | null;
       updatedAt: Date;

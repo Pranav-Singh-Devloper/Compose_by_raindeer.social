@@ -72,6 +72,9 @@ export const posts = pgTable('posts', {
   bodyFormatted: text('bodyFormatted').notNull().default(''),
   firstComment: text('firstComment'),
   framework: text('framework'),
+  geography: text('geography'),
+  format: text('format'),
+  niche: text('niche'),
   status: text('status').notNull().default('draft'), // draft | scheduled | publishing | published | failed
   scheduledAt: timestamp('scheduledAt', { withTimezone: true }),
   publishedAt: timestamp('publishedAt', { withTimezone: true }),

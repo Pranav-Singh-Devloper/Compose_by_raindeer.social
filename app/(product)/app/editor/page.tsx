@@ -19,6 +19,11 @@ import Link from 'next/link';
 import AIStudio from '@/components/AIStudio';
 import { suggest } from '@/lib/schedule/besttime';
 
+interface ScheduledPost {
+  id: string;
+  scheduledAt: string | null;
+}
+
 function EditorPageInner() {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -45,7 +50,12 @@ function EditorPageInner() {
   const [scheduleDate, setScheduleDate] = useState<string>('');
   const [isScheduling, setIsScheduling] = useState<boolean>(false);
   const [scheduleWarning, setScheduleWarning] = useState<string | null>(null);
-  const [bestTimeSuggestions, setBestTimeSuggestions] = useState<import('@/lib/schedule/besttime').Suggestion[]>([]);
+  const [bestTimeSuggestions, setBestTimeSuggestions] = useState<import('@/lib/schedule/besttime').TimingResult | null>(null);
+  const [geography, setGeography] = useState<string>('US');
+  const [format, setFormat] = useState<string>('text');
+  const [niche, setNiche] = useState<string>('Tech');
+  const [frequencyWarning, setFrequencyWarning] = useState<string | null>(null);
+  const [scheduledPosts, setScheduledPosts] = useState<ScheduledPost[]>([]);
 
   // Custom states
   const [isAIStudioOpen, setIsAIStudioOpen] = useState<boolean>(true);
@@ -107,6 +117,9 @@ function EditorPageInner() {
             setText(data.bodyRaw || '');
             setFirstComment(data.firstComment || '');
             setFramework(data.framework || null);
+            if (data.geography) setGeography(data.geography);
+            if (data.format) setFormat(data.format);
+            if (data.niche) setNiche(data.niche);
             setSaveStatus('saved');
           } else {
             setSaveStatus('error');
@@ -136,6 +149,9 @@ function EditorPageInner() {
             bodyFormatted: text,
             firstComment: firstComment || null,
             framework: framework,
+            geography,
+            format,
+            niche,
           }),
         });
 
@@ -150,7 +166,7 @@ function EditorPageInner() {
     }, 750);
 
     return () => clearTimeout(timer);
-  }, [text, firstComment, framework, postId, isLoading, saveStatus]);
+  }, [text, firstComment, framework, geography, format, niche, postId, isLoading, saveStatus]);
 
   // Helper to update text and push to history
   const updateTextAndHistory = (val: string) => {
@@ -181,8 +197,17 @@ function EditorPageInner() {
     }
   };
 
-  const handleInsertAI = (aiText: string, frameworkId: string) => {
+  const handleInsertAI = (
+    aiText: string,
+    frameworkId: string,
+    blueprint?: { geography: string; format: string; niche: string }
+  ) => {
     setFramework(frameworkId);
+    if (blueprint) {
+      if (blueprint.geography) setGeography(blueprint.geography);
+      if (blueprint.format) setFormat(blueprint.format);
+      if (blueprint.niche) setNiche(blueprint.niche);
+    }
     updateTextAndHistory(aiText);
   };
 
@@ -465,13 +490,81 @@ function EditorPageInner() {
     signIn('linkedin');
   };
 
-  const handleSchedule = () => {
+  const checkFrequencyRules = (dateStr: string, list: ScheduledPost[]) => {
+    if (!dateStr) {
+      setFrequencyWarning(null);
+      return;
+    }
+    const targetTime = new Date(dateStr).getTime();
+    
+    // 1. Spacing check: spacing < 24h
+    const spacingCollision = list.find((post) => {
+      if (post.id === postId) return false;
+      const schedAt = post.scheduledAt;
+      if (!schedAt) return false;
+      const t = new Date(schedAt).getTime();
+      return Math.abs(t - targetTime) < 24 * 60 * 60 * 1000;
+    });
+
+    if (spacingCollision) {
+      const localCollTime = new Date(spacingCollision.scheduledAt!).toLocaleString([], {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+      });
+      setFrequencyWarning(
+        `💡 Frequency Advisory: Spacing is under 24 hours. You already have a post scheduled for ${localCollTime}. The algorithm penalizes multiple posts in 24h.`
+      );
+      return;
+    }
+
+    // 2. Weekly density check: 3-5 posts per week
+    const targetDate = new Date(dateStr);
+    const dayOfWeek = targetDate.getDay();
+    const weekStart = new Date(targetDate);
+    weekStart.setDate(targetDate.getDate() - dayOfWeek);
+    weekStart.setHours(0, 0, 0, 0);
+    const weekEnd = new Date(weekStart);
+    weekEnd.setDate(weekStart.getDate() + 7);
+
+    const weekCount = list.filter((post) => {
+      if (post.id === postId) return false;
+      const schedAt = post.scheduledAt;
+      if (!schedAt) return false;
+      const t = new Date(schedAt).getTime();
+      return t >= weekStart.getTime() && t < weekEnd.getTime();
+    }).length;
+
+    if (weekCount >= 5) {
+      setFrequencyWarning(
+        `💡 Frequency Advisory: You have ${weekCount} posts scheduled this week. We recommend a limit of 3-5 posts per week for optimal reach.`
+      );
+      return;
+    }
+
+    setFrequencyWarning(null);
+  };
+
+  const handleSchedule = async () => {
     const userTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-    const sugs = suggest(userTz, framework || 'default', new Date());
+    const sugs = suggest(userTz, new Date(), { geography, format, niche });
     setBestTimeSuggestions(sugs);
     setScheduleWarning(null);
+    setFrequencyWarning(null);
     setScheduleDate('');
     setIsScheduleModalOpen(true);
+
+    try {
+      const res = await fetch('/api/posts?status=scheduled');
+      if (res.ok) {
+        const postsData = (await res.json()) as ScheduledPost[];
+        setScheduledPosts(postsData);
+      }
+    } catch {
+      // Fail silently
+    }
   };
 
   const handleConfirmSchedule = async () => {
@@ -619,7 +712,11 @@ function EditorPageInner() {
           {/* Left panel: AI Studio (collapsible) */}
           {isAIStudioOpen && (
             <div className="xl:col-span-4 flex flex-col gap-4">
-              <AIStudio onInsert={handleInsertAI} currentEditorText={text} />
+              <AIStudio
+                onInsert={handleInsertAI}
+                currentEditorText={text}
+                initialBlueprint={{ geography, format, niche }}
+              />
             </div>
           )}
 
@@ -865,13 +962,35 @@ function EditorPageInner() {
               </div>
             )}
 
-            {!scheduleWarning && (
+            {!scheduleWarning && bestTimeSuggestions && (
               <>
+                {/* Honest disclaimer notice */}
+                <div className="bg-[#131D31] border border-[rgba(148,171,255,0.08)] rounded-xl p-3 text-[11px] text-[#93A5C4] leading-relaxed">
+                  💡 Timing suggestions offer a modest edge (~10-20% boost in odds) by publishing when your audience is active, but they are never a guarantee. A strong post at an average time always beats a weak post at the perfect time.
+                </div>
+
+                {/* Audience Target Timezone Info */}
+                <div className="text-xs font-semibold text-[#E8EDF7] flex justify-between items-center bg-[#131D31]/40 px-3 py-2 rounded-lg border border-[rgba(148,171,255,0.04)]">
+                  <span>Audience Target:</span>
+                  <span className="font-mono text-[#4D8DFF]">
+                    {bestTimeSuggestions.isFallback
+                      ? `Local Session Timezone (Coarse Fallback — ${bestTimeSuggestions.targetTz})`
+                      : `${geography} (${bestTimeSuggestions.targetTz})`}
+                  </span>
+                </div>
+
+                {/* Frequency Advisory Warning banner */}
+                {frequencyWarning && (
+                  <div className="bg-[#FBBF24]/10 border border-[#FBBF24]/30 rounded-xl p-3.5 text-xs text-[#FBBF24] leading-relaxed animate-in fade-in slide-in-from-top-1 duration-200">
+                    {frequencyWarning}
+                  </div>
+                )}
+
                 {/* Heuristic suggestion chips */}
                 <div className="flex flex-col gap-2.5">
-                  <span className="text-xs font-bold text-[#93A5C4] uppercase tracking-wider">Recommended Times</span>
+                  <span className="text-xs font-bold text-[#93A5C4] uppercase tracking-wider">Primary Recommendations</span>
                   <div className="flex flex-col gap-2">
-                    {bestTimeSuggestions.map((sug, idx) => {
+                    {bestTimeSuggestions.primary.map((sug, idx) => {
                       const localStr = new Date(sug.datetime).toLocaleString([], {
                         weekday: 'short',
                         month: 'short',
@@ -880,7 +999,6 @@ function EditorPageInner() {
                         minute: '2-digit',
                       });
                       
-                      // Helper to convert Date to YYYY-MM-DDTHH:MM local string format
                       const pad = (n: number) => String(n).padStart(2, '0');
                       const d = new Date(sug.datetime);
                       const localVal = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -889,8 +1007,15 @@ function EditorPageInner() {
                         <button
                           key={idx}
                           type="button"
-                          onClick={() => setScheduleDate(localVal)}
-                          className="w-full text-left bg-[#131D31] hover:bg-[#1E3A8A]/20 border border-[rgba(148,171,255,0.10)] hover:border-[rgba(148,171,255,0.22)] rounded-xl p-3 flex flex-col gap-0.5 transition-all text-xs cursor-pointer group"
+                          onClick={() => {
+                            setScheduleDate(localVal);
+                            checkFrequencyRules(localVal, scheduledPosts);
+                          }}
+                          className={`w-full text-left border rounded-xl p-3 flex flex-col gap-0.5 transition-all text-xs cursor-pointer group ${
+                            scheduleDate === localVal
+                              ? 'bg-[#1E3A8A]/30 border-[#4D8DFF] text-white'
+                              : 'bg-[#131D31] hover:bg-[#1E3A8A]/20 border-[rgba(148,171,255,0.10)] hover:border-[rgba(148,171,255,0.22)]'
+                          }`}
                         >
                           <span className="font-bold text-[#4D8DFF] group-hover:text-white">{localStr}</span>
                           <span className="text-[10px] text-[#93A5C4]/70 group-hover:text-[#93A5C4]">{sug.reason}</span>
@@ -900,13 +1025,54 @@ function EditorPageInner() {
                   </div>
                 </div>
 
+                {/* A/B Alternative suggestion chip */}
+                <div className="flex flex-col gap-2">
+                  <span className="text-xs font-bold text-[#93A5C4] uppercase tracking-wider">A/B Alternative Slot</span>
+                  {(() => {
+                    const sug = bestTimeSuggestions.alternative;
+                    const localStr = new Date(sug.datetime).toLocaleString([], {
+                      weekday: 'short',
+                      month: 'short',
+                      day: 'numeric',
+                      hour: 'numeric',
+                      minute: '2-digit',
+                    });
+                    
+                    const pad = (n: number) => String(n).padStart(2, '0');
+                    const d = new Date(sug.datetime);
+                    const localVal = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setScheduleDate(localVal);
+                          checkFrequencyRules(localVal, scheduledPosts);
+                        }}
+                        className={`w-full text-left border rounded-xl p-3 flex flex-col gap-0.5 transition-all text-xs cursor-pointer group ${
+                          scheduleDate === localVal
+                            ? 'bg-[#1E3A8A]/30 border-[#4D8DFF] text-white'
+                            : 'bg-[#131D31] hover:bg-[#1E3A8A]/20 border-[rgba(148,171,255,0.10)] hover:border-[rgba(148,171,255,0.22)]'
+                        }`}
+                      >
+                        <span className="font-bold text-[#FBBF24] group-hover:text-white">{localStr}</span>
+                        <span className="text-[10px] text-[#93A5C4]/70 group-hover:text-[#93A5C4]">{sug.reason}</span>
+                      </button>
+                    );
+                  })()}
+                </div>
+
                 {/* Custom Picker */}
                 <div className="flex flex-col gap-2">
                   <span className="text-xs font-bold text-[#93A5C4] uppercase tracking-wider">Or Choose Custom Time</span>
                   <input
                     type="datetime-local"
                     value={scheduleDate}
-                    onChange={(e) => setScheduleDate(e.target.value)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setScheduleDate(val);
+                      checkFrequencyRules(val, scheduledPosts);
+                    }}
                     className="w-full bg-[#131D31] border border-[rgba(148,171,255,0.10)] focus:border-[rgba(148,171,255,0.22)] rounded-xl p-3 text-sm text-[#E8EDF7] outline-none"
                   />
                 </div>
@@ -1028,6 +1194,25 @@ function EditorPageInner() {
                   >
                     🚀 View Post on LinkedIn ↗
                   </a>
+
+                  {/* First 90 Minutes Playbook Nudge Card */}
+                  <div className="w-full bg-[#131D31] border border-[rgba(148,171,255,0.12)] rounded-xl p-5 text-left flex flex-col gap-3">
+                    <span className="text-xs font-bold text-[#4D8DFF] uppercase tracking-wider">🎯 The First-90-Minutes Playbook (Golden Window)</span>
+                    <div className="text-[11px] text-[#93A5C4] leading-relaxed flex flex-col gap-2">
+                      <p>
+                        ⏱️ <strong>Stay Active for ~90 min:</strong> Reply to every comment with a question. Early reply velocity can drive ~30% more lifetime reach.
+                      </p>
+                      <p>
+                        💬 <strong>Prime Early Comments:</strong> Reach out to 2-3 colleagues/peers to start genuine conversation on the post immediately.
+                      </p>
+                      <p>
+                        🔗 <strong>Link in Comment 1:</strong> Keep external links in the first comment (Compose has already attempted to post this, check below if it failed).
+                      </p>
+                      <p>
+                        ✏️ <strong>Do Not Edit:</strong> Avoid editing the post body in the first hour, as it can reset/disturb early algorithm distribution.
+                      </p>
+                    </div>
+                  </div>
 
                   {publishCommentFailed && (
                     <div className="w-full bg-[#EF4444]/10 border border-[#EF4444]/20 rounded-xl p-4 flex flex-col gap-3 text-left">

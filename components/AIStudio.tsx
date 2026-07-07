@@ -12,21 +12,24 @@ import { classifyAndEscalate429 } from '@/lib/limits/escalation';
 import { hasConcreteSpecifics, getSpecificityQuestion, runAntiAISelfCheck, buildAntiAIRewritePrompt } from '@/lib/frameworks/antiAI';
 
 interface AIStudioProps {
-  onInsert: (text: string, frameworkId: string) => void;
+  onInsert: (text: string, frameworkId: string, blueprint?: { geography: string; format: string; niche: string }) => void;
   currentEditorText: string;
+  initialBlueprint?: { geography: string; format: string; niche: string } | null;
 }
 
-export default function AIStudio({ onInsert, currentEditorText: _currentEditorText }: AIStudioProps) {
+export default function AIStudio({ onInsert, currentEditorText: _currentEditorText, initialBlueprint }: AIStudioProps) {
   // Strategy Blueprint (9 variables)
   const [persona, setPersona] = useState('Founder');
-  const [niche, setNiche] = useState('Tech');
+  const [niche, setNiche] = useState(initialBlueprint?.niche || 'Tech');
   const [audience, setAudience] = useState('Buyers');
-  const [geography, setGeography] = useState('US');
+  const [geography, setGeography] = useState(initialBlueprint?.geography || 'US');
   const [language, setLanguage] = useState('English');
   const [primaryMetric, setPrimaryMetric] = useState<'reach' | 'followers' | 'DMs' | 'comments'>('reach');
   const [inputMode, setInputMode] = useState<'topic' | 'story' | 'ideate'>('topic');
   const [voice, setVoice] = useState<'contrarian' | 'warm' | 'data' | 'punchy'>('punchy');
-  const [format, setFormat] = useState<'text' | 'carousel' | 'video' | 'surprise-me'>('text');
+  const initialFormat = initialBlueprint?.format;
+  const resolvedFormat: 'text' | 'carousel' | 'video' | 'surprise-me' = (initialFormat === 'text' || initialFormat === 'carousel' || initialFormat === 'video' || initialFormat === 'surprise-me') ? initialFormat : 'text';
+  const [format, setFormat] = useState<'text' | 'carousel' | 'video' | 'surprise-me'>(resolvedFormat);
 
   const [slotValues, setSlotValues] = useState<Record<string, string>>({});
   const [selectedModel, setSelectedModel] = useState<string>('');
@@ -257,7 +260,7 @@ export default function AIStudio({ onInsert, currentEditorText: _currentEditorTe
     if (!parsedPackage) return;
     const chosenHook = parsedPackage.hooks[selectedHookIndex]?.text || '';
     const fullText = `${chosenHook}\n\n${parsedPackage.body}\n\n${parsedPackage.cta}\n\n${parsedPackage.hashtags.join(' ')}`;
-    onInsert(fullText, computedTemplate.id);
+    onInsert(fullText, computedTemplate.id, { geography, format, niche });
   };
 
   const handleBypassSpecificity = () => {
@@ -400,6 +403,11 @@ export default function AIStudio({ onInsert, currentEditorText: _currentEditorTe
               <option>UK</option>
               <option>India</option>
               <option>EU</option>
+              <option>APAC</option>
+              <option>LATAM</option>
+              <option>Australia</option>
+              <option>Middle East</option>
+              <option>Global</option>
             </select>
           </div>
 
@@ -612,7 +620,7 @@ export default function AIStudio({ onInsert, currentEditorText: _currentEditorTe
             <div className="grid grid-cols-2 gap-2">
               <button
                 onClick={handleInsert}
-                disabled={parsedPackage && !parsedPackage.isValid}
+                disabled={parsedPackage ? !parsedPackage.isValid : false}
                 className="py-1.5 text-xs font-semibold bg-[#22314D] hover:bg-[#38BDF8] text-white rounded transition-colors disabled:opacity-40 disabled:hover:bg-[#22314D]"
               >
                 Insert to Editor
