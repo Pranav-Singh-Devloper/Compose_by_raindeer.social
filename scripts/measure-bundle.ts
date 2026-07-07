@@ -1,5 +1,4 @@
-// @ts-nocheck
-import { chromium } from '@playwright/test';
+import { chromium, type Response } from '@playwright/test';
 import zlib from 'zlib';
 
 async function main() {
@@ -11,7 +10,7 @@ async function main() {
   let totalJsSizeCompressed = 0;
   const jsRequests: Array<{ url: string; sizeKb: number; encodedSizeKb: number }> = [];
 
-  page.on('response', async (response) => {
+  page.on('response', async (response: Response) => {
     const url = response.url();
     const contentType = response.headers()['content-type'] || '';
     

@@ -169,12 +169,20 @@ export default function DashboardPage() {
             <p className="text-sm text-[#93A5C4]">Your BYOK LinkedIn content studio</p>
           </div>
 
-          <Link
-            href="/app/editor"
-            className="px-4 py-2 bg-gradient-to-r from-[#1E40AF] to-[#3B82F6] hover:from-[#2563EB] hover:to-[#4D8DFF] rounded-lg text-sm font-semibold text-white shadow-md hover:shadow-[#4D8DFF]/20 hover:scale-[1.02] active:scale-[0.98] transition-all"
-          >
-            + New Post
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link
+              href="/app/settings"
+              className="px-4 py-2 bg-[#131D31] hover:bg-[#1E3A8A]/30 border border-[rgba(148,171,255,0.10)] hover:border-[rgba(148,171,255,0.22)] rounded-lg text-sm font-semibold text-[#E8EDF7] transition-all"
+            >
+              Settings
+            </Link>
+            <Link
+              href="/app/editor"
+              className="px-4 py-2 bg-gradient-to-r from-[#1E40AF] to-[#3B82F6] hover:from-[#2563EB] hover:to-[#4D8DFF] rounded-lg text-sm font-semibold text-white shadow-md hover:shadow-[#4D8DFF]/20 hover:scale-[1.02] active:scale-[0.98] transition-all"
+            >
+              + New Post
+            </Link>
+          </div>
         </div>
 
         {/* Tabs switcher */}
