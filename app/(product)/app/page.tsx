@@ -171,6 +171,13 @@ export default function DashboardPage() {
 
           <div className="flex items-center gap-3">
             <Link
+              href="/blog"
+              target="_blank"
+              className="px-4 py-2 bg-[#131D31] hover:bg-[#1E3A8A]/30 border border-[rgba(148,171,255,0.10)] hover:border-[rgba(148,171,255,0.22)] rounded-lg text-sm font-semibold text-[#93A5C4] hover:text-[#E8EDF7] transition-all"
+            >
+              Learn ↗
+            </Link>
+            <Link
               href="/app/settings"
               className="px-4 py-2 bg-[#131D31] hover:bg-[#1E3A8A]/30 border border-[rgba(148,171,255,0.10)] hover:border-[rgba(148,171,255,0.22)] rounded-lg text-sm font-semibold text-[#E8EDF7] transition-all"
             >

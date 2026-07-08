@@ -680,6 +680,14 @@ function EditorPageInner() {
             >
               ← Dashboard
             </Link>
+            <span className="text-[rgba(148,171,255,0.15)]">|</span>
+            <Link
+              href="/blog"
+              target="_blank"
+              className="text-sm font-semibold text-[#93A5C4] hover:text-[#E8EDF7] transition flex items-center gap-1"
+            >
+              Learn ↗
+            </Link>
             <h1 className="text-xl font-bold font-sans tracking-tight">Post Editor</h1>
           </div>
 
@@ -872,7 +880,7 @@ function EditorPageInner() {
                   <div className="bg-[#FBBF24]/10 border border-[#FBBF24]/30 rounded-lg p-3 flex justify-between items-start text-xs text-[#FBBF24] mt-2 mb-2">
                     <div className="flex-1">
                       <span>Heavy Unicode styling — screen readers can&apos;t read these characters and LinkedIn search can&apos;t index them. </span>
-                      <Link href="/security#accessibility" className="underline hover:text-[#E8EDF7] font-semibold">Use sparingly.</Link>
+                      <Link href="/blog/how-linkedin-works-2026#why-sounds-like-ai-is-a-survival-problem-not-a-style-note" target="_blank" className="underline hover:text-[#E8EDF7] font-semibold">Why this works &rarr;</Link>
                     </div>
                     <button 
                       onClick={() => {

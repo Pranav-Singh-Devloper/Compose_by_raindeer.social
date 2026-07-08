@@ -1,0 +1,8 @@
+# Compose — LinkedIn content studio research articles
+
+Explore our deep-dives on B2B marketing, employee advocacy, and the LinkedIn feed ranking algorithm.
+
+## Core Strategy Articles
+
+- [How LinkedIn Actually Works in 2026](https://compose.raindeer.social/blog/how-linkedin-works-2026): A comprehensive overview of LinkedIn's 150-billion-parameter foundation model, the three gate filters (Quality, Velocity, Expanded Distribution), and engagement signal weight rankings (Saves > Sends > Comments).
+- [Why Your Company Page Isn't Growing on LinkedIn](https://compose.raindeer.social/blog/why-company-pages-dont-grow-2026): A strategic B2B playbook establishing the Three-Layer Growth model (Page Foundation, Employee Advocacy Engine, Paid Thought Leader Ads) to handle 2026 brand reach limits.

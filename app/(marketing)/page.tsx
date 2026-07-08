@@ -18,6 +18,9 @@ export default function MarketingPage() {
           <span className="font-bold text-lg tracking-tight font-sans text-white">Compose</span>
         </div>
         <nav className="flex items-center gap-6">
+          <Link href="/blog" className="text-xs font-semibold text-[#93A5C4] hover:text-white transition">
+            Blog
+          </Link>
           <Link href="/security" className="text-xs font-semibold text-[#93A5C4] hover:text-white transition">
             Security &amp; Trust
           </Link>

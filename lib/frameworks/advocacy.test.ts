@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildReshareMessages, verifyAdvocacySpecificity, calculateJaccardSimilarity } from './advocacy';
+import { buildReshareMessages, verifyAdvocacySpecificity, calculateJaccardSimilarity, extractAllowedNumbersAndScale, checkFabricatedNumbersAndScale } from './advocacy';
 
 describe('Advocacy Heuristics Engine', () => {
   it('should compile correct system prompts and user prompts based on advocate profile', () => {
@@ -64,5 +64,32 @@ describe('Advocacy Heuristics Engine', () => {
     const textC = 'completely different text here';
     const simDiff = calculateJaccardSimilarity(textA, textC);
     expect(simDiff).toBe(0.0);
+  });
+
+  it('should extract allowed numbers and check for fabricated scale or numbers', () => {
+    const basePost = 'We saved 12 hours of manual testing with 3 new automated scripts.';
+    const storyPrompt = 'Our customer had 42 different integration points.';
+
+    const allowed = extractAllowedNumbersAndScale(basePost, storyPrompt);
+    expect(allowed).toContain('12');
+    expect(allowed).toContain('3');
+    expect(allowed).toContain('42');
+
+    // 1. Pass cases
+    const goodVariant = 'We used 3 scripts to handle 42 integrations and saved 12 hours.';
+    const resGood = checkFabricatedNumbersAndScale(goodVariant, allowed);
+    expect(resGood.passes).toBe(true);
+
+    // 2. Fail cases (invented number 100)
+    const badVariantNum = 'We processed 100 integration items.';
+    const resBadNum = checkFabricatedNumbersAndScale(badVariantNum, allowed);
+    expect(resBadNum.passes).toBe(false);
+    expect(resBadNum.fabricatedTerms).toContain('100');
+
+    // 3. Fail cases (invented scale term "thousands")
+    const badVariantScale = 'Thousands of users love the 3 automated scripts.';
+    const resBadScale = checkFabricatedNumbersAndScale(badVariantScale, allowed);
+    expect(resBadScale.passes).toBe(false);
+    expect(resBadScale.fabricatedTerms).toContain('thousand');
   });
 });

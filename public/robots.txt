@@ -1,0 +1,19 @@
+User-agent: GPTBot
+Allow: /blog
+Allow: /blog/
+
+User-agent: ClaudeBot
+Allow: /blog
+Allow: /blog/
+
+User-agent: PerplexityBot
+Allow: /blog
+Allow: /blog/
+
+User-agent: Google-Extended
+Allow: /blog
+Allow: /blog/
+
+User-agent: *
+Allow: /
+Sitemap: https://compose.raindeer.social/sitemap.xml

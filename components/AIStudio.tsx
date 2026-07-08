@@ -10,7 +10,7 @@ import LimitMeter from './LimitMeter';
 import { updateRateLimitSnapshot } from '@/lib/limits/limits';
 import { classifyAndEscalate429 } from '@/lib/limits/escalation';
 import { hasConcreteSpecifics, getSpecificityQuestion, runAntiAISelfCheck, buildAntiAIRewritePrompt } from '@/lib/frameworks/antiAI';
-import { buildReshareMessages, verifyAdvocacySpecificity, calculateJaccardSimilarity, AdvocateInput } from '@/lib/frameworks/advocacy';
+import { buildReshareMessages, verifyAdvocacySpecificity, calculateJaccardSimilarity, AdvocateInput, extractAllowedNumbersAndScale, checkFabricatedNumbersAndScale } from '@/lib/frameworks/advocacy';
 
 interface AIStudioProps {
   onInsert: (text: string, frameworkId: string, blueprint?: { geography: string; format: string; niche: string }) => void;
@@ -99,6 +99,13 @@ export default function AIStudio({ onInsert, currentEditorText: _currentEditorTe
     fetchStyleProfile();
   }, []);
 
+  const [isHookTipDismissed, setIsHookTipDismissed] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('warning-dismissed-hook-tip') === 'true';
+    }
+    return true;
+  });
+
   // Update parsed package and default hook whenever generated text finishes/changes
   const parsedPackage = React.useMemo(() => {
     return generatedText ? parseGeneratedPost(generatedText) : null;
@@ -141,6 +148,7 @@ export default function AIStudio({ onInsert, currentEditorText: _currentEditorTe
         model: selectedModel,
         messages,
         stream: true,
+        max_tokens: 2048,
       }),
       signal: abortControllerRef.current.signal,
     });
@@ -298,7 +306,11 @@ export default function AIStudio({ onInsert, currentEditorText: _currentEditorTe
       }
       
       const parsed = parseGeneratedPost(currentDraft);
-      if (parsed.isValid) {
+      const allowedNumbers = extractAllowedNumbersAndScale(_currentEditorText, advocate.storyPrompt);
+      const checkedText = parsed.hooks.map(h => h.text).join(' ') + ' ' + parsed.body + ' ' + parsed.cta;
+      const fabricationCheck = checkFabricatedNumbersAndScale(checkedText, allowedNumbers);
+
+      if (parsed.isValid && fabricationCheck.passes) {
         return {
           hooks: parsed.hooks,
           body: parsed.body,
@@ -308,7 +320,7 @@ export default function AIStudio({ onInsert, currentEditorText: _currentEditorTe
           isValid: true
         };
       } else if (attempts < maxAttempts) {
-        console.warn(`[AIStudio] Advocate reshare attempt ${attempts} invalid structure. Retrying...`);
+        console.warn(`[AIStudio] Advocate reshare attempt ${attempts} invalid structure or fabrication detected (terms: ${fabricationCheck.fabricatedTerms.join(', ')}). Retrying...`);
       }
     }
 
@@ -663,6 +675,32 @@ export default function AIStudio({ onInsert, currentEditorText: _currentEditorTe
         <div className="text-[11px] text-[#38BDF8] pt-1">
           Auto-selected Architecture: <span className="font-semibold font-mono">{computedTemplate.name}</span>
         </div>
+
+        {!isHookTipDismissed && (
+          <div className="bg-[#FBBF24]/10 border border-[#FBBF24]/30 rounded-lg p-2.5 flex justify-between items-start text-[11px] text-[#FBBF24] mt-2">
+            <div className="flex-1 leading-relaxed">
+              <span>The first two lines determine 80% of reach. </span>
+              <a
+                href="/blog/how-linkedin-works-2026#the-hook-is-80-percent-of-the-job"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline hover:text-white font-semibold"
+              >
+                Why this works &rarr;
+              </a>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setIsHookTipDismissed(true);
+                localStorage.setItem('warning-dismissed-hook-tip', 'true');
+              }}
+              className="text-[#FBBF24] hover:text-white ml-2 font-mono font-bold text-sm leading-none focus:outline-none cursor-pointer"
+            >
+              &times;
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Dynamically Render Slots for computed Template */}
