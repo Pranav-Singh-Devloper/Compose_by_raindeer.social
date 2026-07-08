@@ -156,37 +156,6 @@ export default async function BlogPostPage({ params }: PageProps) {
     };
   }
 
-  // HowTo Schema (for company pages growth guide steps)
-  let howToSchema: Record<string, unknown> | null = null;
-  if (slug === 'why-company-pages-dont-grow-2026') {
-    howToSchema = {
-      '@context': 'https://schema.org',
-      '@type': 'HowTo',
-      'name': 'How to Grow a LinkedIn Brand Presence with the 3-Layer Growth Model',
-      'description': 'A step-by-step B2B LinkedIn growth guide leveraging page infrastructure, employee advocacy, and thought leader ads.',
-      'step': [
-        {
-          '@type': 'HowToStep',
-          'name': 'Build the Page Foundation',
-          'text': 'Use tagline keywords, fill every page field, categorization, and Services landing page to establish trust and win Bing/Google search.',
-          'url': `${articleUrl}#layer-1-build-the-page-to-be-found-not-to-go-viral`
-        },
-        {
-          '@type': 'HowToStep',
-          'name': 'Empower Employee Advocacy Engine',
-          'text': 'Provide raw material and optional story prompts for executives and employees instead of suppressed identical copy-paste posts.',
-          'url': `${articleUrl}#layer-2-your-people-are-the-actual-engine`
-        },
-        {
-          '@type': 'HowToStep',
-          'name': 'Multiply with Paid thought leader ads',
-          'text': 'Sponsor high-performing organic updates authored by employees and connection members to expand reach.',
-          'url': `${articleUrl}#layer-3-paid-amplification-and-the-clever-2026-lever`
-        }
-      ]
-    };
-  }
-
   return (
     <main className="relative min-h-screen bg-[#070B14] overflow-hidden flex flex-col justify-between text-[#E8EDF7]">
       <DotGrid />
@@ -200,12 +169,6 @@ export default async function BlogPostPage({ params }: PageProps) {
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
-        />
-      )}
-      {howToSchema && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(howToSchema) }}
         />
       )}
 
