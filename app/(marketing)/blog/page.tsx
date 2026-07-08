@@ -147,7 +147,7 @@ export default function BlogIndexPage() {
         <span>&copy; {new Date().getFullYear()} Compose — by raindeer.social. MIT Licensed.</span>
         <div className="flex gap-4">
           <Link href="/security" className="hover:text-white transition">Security Details</Link>
-          <a href="https://github.com/raindeer-social/compose" target="_blank" rel="noopener noreferrer" className="hover:text-white transition">GitHub</a>
+          <a href="https://github.com/Pranav-Singh-Devloper/Compose_by_raindeer.social.git" target="_blank" rel="noopener noreferrer" className="hover:text-white transition">GitHub</a>
         </div>
       </footer>
     </main>

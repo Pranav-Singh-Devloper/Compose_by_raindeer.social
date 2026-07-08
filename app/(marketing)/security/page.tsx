@@ -33,7 +33,7 @@ export default function SecurityPage() {
             </p>
             <div className="text-xs font-mono text-[#4D8DFF] hover:underline">
               <a 
-                href="https://github.com/raindeer-social/compose/blob/main/lib/vault/vault.ts#L1-L631" 
+                href="https://github.com/Pranav-Singh-Devloper/Compose_by_raindeer.social/blob/main/lib/vault/vault.ts#L1-L631" 
                 target="_blank" 
                 rel="noopener noreferrer"
               >
@@ -51,7 +51,7 @@ export default function SecurityPage() {
             <div className="text-xs font-mono text-[#4D8DFF] space-y-1">
               <div>
                 <a 
-                  href="https://github.com/raindeer-social/compose/blob/main/lib/proxyHelper.ts#L13-L107" 
+                  href="https://github.com/Pranav-Singh-Devloper/Compose_by_raindeer.social/blob/main/lib/proxyHelper.ts#L13-L107" 
                   target="_blank" 
                   rel="noopener noreferrer"
                   className="hover:underline"
@@ -61,7 +61,7 @@ export default function SecurityPage() {
               </div>
               <div>
                 <a 
-                  href="https://github.com/raindeer-social/compose/blob/main/eslint.config.mjs#L16-L21" 
+                  href="https://github.com/Pranav-Singh-Devloper/Compose_by_raindeer.social/blob/main/eslint.config.mjs#L16-L21" 
                   target="_blank" 
                   rel="noopener noreferrer"
                   className="hover:underline"
@@ -80,7 +80,7 @@ export default function SecurityPage() {
             </p>
             <div className="text-xs font-mono text-[#4D8DFF] hover:underline">
               <a 
-                href="https://github.com/raindeer-social/compose/blob/main/lib/crypto.ts#L19-L55" 
+                href="https://github.com/Pranav-Singh-Devloper/Compose_by_raindeer.social/blob/main/lib/crypto.ts#L19-L55" 
                 target="_blank" 
                 rel="noopener noreferrer"
               >
@@ -97,7 +97,7 @@ export default function SecurityPage() {
             </p>
             <div className="text-xs font-mono text-[#4D8DFF] hover:underline">
               <a 
-                href="https://github.com/raindeer-social/compose/blob/main/lib/db/schema.ts#L1-L101" 
+                href="https://github.com/Pranav-Singh-Devloper/Compose_by_raindeer.social/blob/main/lib/db/schema.ts#L1-L101" 
                 target="_blank" 
                 rel="noopener noreferrer"
               >
