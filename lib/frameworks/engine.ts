@@ -232,8 +232,13 @@ export function parseGeneratedPost(rawText: string): GeneratedPackage {
 
   let cleanRaw = rawText.trim();
   
-  // Strip markdown fences
-  if (cleanRaw.startsWith('```')) {
+  // Extract JSON block between first '{' and last '}'
+  const firstBrace = cleanRaw.indexOf('{');
+  const lastBrace = cleanRaw.lastIndexOf('}');
+  if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+    cleanRaw = cleanRaw.substring(firstBrace, lastBrace + 1);
+  } else if (cleanRaw.startsWith('```')) {
+    // Strip markdown fences fallback
     cleanRaw = cleanRaw.replace(/^```json\s*/i, '').replace(/```$/, '').trim();
   }
 

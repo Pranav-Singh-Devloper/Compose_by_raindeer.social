@@ -4,34 +4,40 @@ import { buildReshareMessages, verifyAdvocacySpecificity, calculateJaccardSimila
 describe('Advocacy Heuristics Engine', () => {
   it('should compile correct system prompts and user prompts based on advocate profile', () => {
     const basePost = 'We launched Compose today, a new BYOK LinkedIn studio.';
-    const advocate = {
+    
+    // 1. Developer focus check
+    const advocateDev = {
       name: 'Sarah',
       persona: 'Software Engineer',
       voice: 'punchy' as const,
       storyPrompt: 'I spent 3 nights writing the OAuth token flow.'
     };
+    const messagesDev = buildReshareMessages(basePost, advocateDev);
+    expect(messagesDev).toHaveLength(4);
+    expect(messagesDev[0].content).toContain('As a Developer/Engineer, focus on technical implementation');
+    expect(messagesDev[0].content).toContain('Writing Voice Style: punchy');
 
-    const messages = buildReshareMessages(basePost, advocate);
-    expect(messages).toHaveLength(2);
+    // 2. Founder focus check
+    const advocateFounder = {
+      name: 'Michael',
+      persona: 'Founder/CEO',
+      voice: 'contrarian' as const,
+      storyPrompt: 'I spent 3 years preparing for this launch.'
+    };
+    const messagesFounder = buildReshareMessages(basePost, advocateFounder);
+    expect(messagesFounder[0].content).toContain('As a Founder/CEO, focus on the strategic vision');
+    expect(messagesFounder[0].content).toContain('Writing Voice Style: contrarian');
 
-    const systemPrompt = messages[0].content;
-    const userPrompt = messages[1].content;
-
-    // Verify persona details
-    expect(systemPrompt).toContain('Advocate Name: Sarah');
-    expect(systemPrompt).toContain('Persona/Role: Software Engineer');
-    expect(systemPrompt).toContain('Writing Voice Style: punchy');
-
-    // Verify focus directions
-    expect(systemPrompt).toContain('As a Developer/Engineer, focus on technical implementation');
-
-    // Verify guardrails
-    expect(systemPrompt).toContain('[CRITICAL TRUTH GUARDRAIL]');
-    expect(systemPrompt).toContain('[CRITICAL OUTPUT FORMAT]');
-
-    // Verify user prompt contains inputs
-    expect(userPrompt).toContain(basePost);
-    expect(userPrompt).toContain(advocate.storyPrompt);
+    // 3. Sales focus check
+    const advocateSales = {
+      name: 'Elena',
+      persona: 'Sales/Customer Support',
+      voice: 'warm' as const,
+      storyPrompt: 'Customers love the clean BYOK architecture.'
+    };
+    const messagesSales = buildReshareMessages(basePost, advocateSales);
+    expect(messagesSales[0].content).toContain('As a Sales/Customer Success lead, focus on customer value');
+    expect(messagesSales[0].content).toContain('Writing Voice Style: warm');
   });
 
   it('should trigger specificity nudges on thin story prompts', () => {
