@@ -1,6 +1,4 @@
-import React from 'react';
 import Link from 'next/link';
-import dynamic from 'next/dynamic';
 import type { Metadata } from 'next';
 import BlurText from '@/components/reactbits/BlurText';
 import DecryptedText from '@/components/reactbits/DecryptedText';
@@ -8,17 +6,13 @@ import CountUp from '@/components/reactbits/CountUp';
 import ScrollReveal from '@/components/reactbits/ScrollReveal';
 import ExhibitSection from './ExhibitSection';
 import SchemaAssembly from './SchemaAssembly';
+import NodeBackgroundClient from '@/components/NodeBackgroundClient';
 
 export const metadata: Metadata = {
   title: 'Compose — by raindeer.social',
   description:
     'A free, open-source BYOK LinkedIn content studio. Write posts that sound like a person. Bring your own Groq key — no data stored, nothing logged.',
 };
-
-// NodeBackground is the ONE canvas per page — lazy-loaded, ssr:false
-const NodeBackground = dynamic(() => import('@/components/NodeBackground'), {
-  ssr: false,
-});
 
 export default function MarketingPage() {
   return (
@@ -63,7 +57,7 @@ export default function MarketingPage() {
       <header style={{ padding: '120px 0 80px', position: 'relative', overflow: 'hidden' }}>
         {/* ONE canvas background — lazy loaded */}
         <div style={{ position: 'absolute', inset: 0, zIndex: 1 }}>
-          <NodeBackground />
+          <NodeBackgroundClient />
         </div>
 
         <div style={{ maxWidth: 1240, margin: '0 auto', padding: '0 40px', position: 'relative', zIndex: 2 }}>
