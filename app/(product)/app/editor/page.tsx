@@ -665,293 +665,192 @@ function EditorPageInner() {
 
   return (
     <div
-      style={{
-        transition: reduceMotion ? 'none' : 'opacity 0.2s ease-in-out',
-      }}
-      className="min-h-screen bg-ink text-paper p-8 font-sans"
+      style={{ transition: reduceMotion ? 'none' : 'opacity 0.2s ease-in-out' }}
+      className="h-screen bg-ink text-paper font-sans flex flex-col overflow-hidden"
     >
-      <div className="max-w-7xl mx-auto flex flex-col gap-6">
-        {/* Navigation & Status Header */}
-        <div className="flex justify-between items-center border-b border-line pb-4">
-          <div className="flex items-center gap-4">
-            <Link
-              href="/app"
-              className="text-sm font-semibold text-paper-dim hover:text-paper transition flex items-center gap-1"
-            >
-              ← Dashboard
-            </Link>
-            <span className="text-line-strong">|</span>
-            <Link
-              href="/blog"
-              target="_blank"
-              className="text-sm font-semibold text-paper-dim hover:text-paper transition flex items-center gap-1"
-            >
-              Learn ↗
-            </Link>
-            <h1 className="text-xl font-bold font-sans tracking-tight text-paper">Post Editor</h1>
-          </div>
+      {/* Navigation & Status Header */}
+      <div className="flex items-center justify-between h-[64px] px-7 border-b border-line bg-ink/80 backdrop-blur-md sticky top-0 z-20 shrink-0">
+        <div className="flex items-center gap-5">
+          <Link href="/app" className="text-[0.9rem] font-semibold text-paper-dim hover:text-paper transition flex items-center gap-2">
+            ← Dashboard
+          </Link>
+          <span className="text-line-strong">|</span>
+          <Link href="/blog" target="_blank" className="text-[0.9rem] font-semibold text-paper-dim hover:text-paper transition flex items-center gap-2">
+            Learn ↗
+          </Link>
+          <h1 className="text-[1.02rem] font-bold font-sans tracking-tight text-paper ml-2">Post Editor</h1>
+        </div>
 
-          <div className="flex items-center gap-4 text-sm">
-            <button
-              onClick={() => setIsAIStudioOpen(!isAIStudioOpen)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
-                isAIStudioOpen
-                  ? 'bg-blue/10 text-blue border-blue'
-                  : 'bg-ink-raised border-line text-paper-dim hover:text-paper'
-              }`}
-            >
-              {isAIStudioOpen ? 'Hide AI Studio' : 'Show AI Studio'}
-            </button>
-            <div className="w-[1px] h-4 bg-line" />
-            {saveStatus === 'saving' && (
-              <span className="text-paper-dim font-mono text-xs">Saving...</span>
-            )}
+        <div className="flex items-center gap-4 text-sm">
+          <button
+            onClick={() => setIsAIStudioOpen(!isAIStudioOpen)}
+            className={`px-4 py-2 rounded-lg text-[0.85rem] font-semibold border transition-all cursor-pointer ${
+              isAIStudioOpen ? 'bg-ink-panel text-paper border-line-strong hover:border-blue' : 'bg-ink-raised border-line text-paper-dim hover:text-paper'
+            }`}
+          >
+            {isAIStudioOpen ? 'Hide AI Studio' : 'Show AI Studio'}
+          </button>
+          <div className="w-[1px] h-5 bg-line-strong" />
+          <div className="flex items-center font-mono text-[0.85rem]">
+            {saveStatus === 'saving' && <span className="text-paper-dim">Saving...</span>}
             {saveStatus === 'saved' && (
-              <span className="text-green font-mono text-xs flex items-center gap-1.5">
+              <span className="text-green flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-green shadow-[0_0_8px_var(--green)]" /> Saved
               </span>
             )}
-            {saveStatus === 'error' && (
-              <span className="text-red font-mono text-xs">● Error saving</span>
-            )}
+            {saveStatus === 'error' && <span className="text-red">● Error saving</span>}
           </div>
         </div>
+      </div>
 
-        {/* Workspace Layout */}
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-8 items-start">
-          {/* Left panel: AI Studio (collapsible) */}
-          {isAIStudioOpen && (
-            <div className="xl:col-span-4 flex flex-col gap-4">
-              <AIStudio
-                onInsert={handleInsertAI}
-                currentEditorText={text}
-                initialBlueprint={{ geography, format, niche }}
-              />
-            </div>
-          )}
+      {/* Workspace Layout */}
+      <div className={`flex-1 min-h-0 overflow-hidden grid ${isAIStudioOpen ? 'grid-cols-[340px_1fr_400px]' : 'grid-cols-[1fr_400px]'} gap-0`}>
+        {/* Left panel: AI Studio (collapsible) */}
+        {isAIStudioOpen && (
+          <div className="border-r border-line bg-ink-panel overflow-y-auto p-6 scrollbar-thin">
+            <AIStudio
+              onInsert={handleInsertAI}
+              currentEditorText={text}
+              initialBlueprint={{ geography, format, niche }}
+            />
+          </div>
+        )}
 
-          {/* Middle panel: Editor */}
-          <div className={`${isAIStudioOpen ? 'xl:col-span-4' : 'xl:col-span-6'} flex flex-col gap-4`}>
-            {/* Integrated Editor Box */}
-            <div className="flex flex-col bg-ink-panel border border-line rounded-xl focus-within:border-line-strong transition overflow-hidden">
-              {/* Integrated Toolbar */}
-              <div className="bg-ink-raised/40 border-b border-line p-2 flex flex-wrap items-center gap-1 text-sm select-none">
-                {/* Bold */}
-                <button
-                  onClick={() => applyFormatting(bold)}
-                  className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised text-xs font-bold transition text-paper hover:border-line border border-transparent cursor-pointer"
-                  title="Bold (Cmd+B)"
-                >
-                  𝐁
-                </button>
-                {/* Italic */}
-                <button
-                  onClick={() => applyFormatting(italic)}
-                  className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised text-xs italic transition text-paper hover:border-line border border-transparent cursor-pointer"
-                  title="Italic (Cmd+I)"
-                >
-                  𝘐
-                </button>
-                {/* Underline */}
-                <button
-                  onClick={() => applyFormatting(underline)}
-                  className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised text-xs underline transition text-paper hover:border-line border border-transparent cursor-pointer"
-                  title="Underline (Cmd+U)"
-                >
-                  U̲
-                </button>
-                {/* Strikethrough */}
-                <button
-                  onClick={() => applyFormatting(strikethrough)}
-                  className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised text-xs line-through transition text-paper hover:border-line border border-transparent cursor-pointer"
-                  title="Strikethrough (Cmd+Shift+X)"
-                >
-                  S̶
-                </button>
-                {/* Monospace */}
-                <button
-                  onClick={() => applyFormatting(monospace)}
-                  className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised text-xs font-mono transition text-paper hover:border-line border border-transparent cursor-pointer"
-                  title="Monospace"
-                >
-                  𝙼
-                </button>
-                
-                <div className="w-[1px] h-5 bg-line-strong mx-1" />
-                
-                {/* Emojis */}
-                <div className="relative" ref={emojiPickerRef}>
-                  <button
-                    onClick={() => setShowEmojiPicker(!showEmojiPicker)}
-                    className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised border border-transparent hover:border-line text-xs transition cursor-pointer"
-                    title="Insert emoji"
-                  >
-                    😃
-                  </button>
-                  {showEmojiPicker && (
-                    <div className="absolute z-50 bottom-full mb-2 left-0 bg-ink-panel border border-line rounded-xl p-2 grid grid-cols-5 gap-1.5 shadow-2xl">
-                      {['🚀', '🔥', '💡', '👏', '👇', '📝', '📈', '🎯', '🤝', '🤖', '💻', '🌟', '✅', '👀', '📌'].map((emoji) => (
-                        <button
-                          key={emoji}
-                          onClick={() => {
-                            insertAtCursor(emoji);
-                            setShowEmojiPicker(false);
-                          }}
-                          className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised text-base transition cursor-pointer"
-                        >
-                          {emoji}
-                        </button>
-                      ))}
-                    </div>
-                  )}
+        {/* Middle panel: Editor */}
+        <div className="bg-ink flex flex-col overflow-y-auto scrollbar-thin relative z-0">
+          {/* Integrated Toolbar */}
+          <div className="border-b border-line px-6 py-3.5 flex flex-wrap items-center gap-1.5 text-sm select-none bg-ink sticky top-0 z-10">
+            {/* Bold */}
+            <button onClick={() => applyFormatting(bold)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised text-xs font-bold transition text-paper hover:border-line border border-transparent cursor-pointer" title="Bold (Cmd+B)">𝐁</button>
+            {/* Italic */}
+            <button onClick={() => applyFormatting(italic)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised text-xs italic transition text-paper hover:border-line border border-transparent cursor-pointer" title="Italic (Cmd+I)">𝘐</button>
+            {/* Underline */}
+            <button onClick={() => applyFormatting(underline)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised text-xs underline transition text-paper hover:border-line border border-transparent cursor-pointer" title="Underline (Cmd+U)">U̲</button>
+            {/* Strikethrough */}
+            <button onClick={() => applyFormatting(strikethrough)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised text-xs line-through transition text-paper hover:border-line border border-transparent cursor-pointer" title="Strikethrough (Cmd+Shift+X)">S̶</button>
+            {/* Monospace */}
+            <button onClick={() => applyFormatting(monospace)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised text-xs font-mono transition text-paper hover:border-line border border-transparent cursor-pointer" title="Monospace">𝙼</button>
+            
+            <div className="w-[1px] h-5 bg-line-strong mx-1" />
+            
+            {/* Emojis */}
+            <div className="relative" ref={emojiPickerRef}>
+              <button onClick={() => setShowEmojiPicker(!showEmojiPicker)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised border border-transparent hover:border-line text-xs transition cursor-pointer" title="Insert emoji">😃</button>
+              {showEmojiPicker && (
+                <div className="absolute z-50 bottom-full mb-2 left-0 bg-ink-panel border border-line rounded-xl p-2 grid grid-cols-5 gap-1.5 shadow-2xl">
+                  {['🚀', '🔥', '💡', '👏', '👇', '📝', '📈', '🎯', '🤝', '🤖', '💻', '🌟', '✅', '👀', '📌'].map((emoji) => (
+                    <button key={emoji} onClick={() => { insertAtCursor(emoji); setShowEmojiPicker(false); }} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised text-base transition cursor-pointer">{emoji}</button>
+                  ))}
                 </div>
-                
-                {/* Clear formatting */}
-                <button
-                  onClick={handleClearFormatting}
-                  className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised border border-transparent hover:border-line text-xs transition cursor-pointer"
-                  title="Clear formatting"
-                >
-                  🧹
-                </button>
+              )}
+            </div>
+            
+            {/* Clear formatting */}
+            <button onClick={handleClearFormatting} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised border border-transparent hover:border-line text-xs transition cursor-pointer" title="Clear formatting">🧹</button>
 
-                <div className="w-[1px] h-5 bg-line-strong mx-1" />
+            <div className="w-[1px] h-5 bg-line-strong mx-1" />
 
-                {/* Undo */}
-                <button
-                  onClick={handleUndo}
-                  disabled={historyIndex <= 0}
-                  className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised border border-transparent hover:border-line text-xs transition disabled:opacity-20 disabled:hover:bg-transparent cursor-pointer disabled:cursor-not-allowed"
-                  title="Undo"
-                >
-                  ↩
-                </button>
-                {/* Redo */}
-                <button
-                  onClick={handleRedo}
-                  disabled={historyIndex >= history.length - 1}
-                  className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised border border-transparent hover:border-line text-xs transition disabled:opacity-20 disabled:hover:bg-transparent cursor-pointer disabled:cursor-not-allowed"
-                  title="Redo"
-                >
-                  ↪
-                </button>
+            {/* Undo */}
+            <button onClick={handleUndo} disabled={historyIndex <= 0} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised border border-transparent hover:border-line text-xs transition disabled:opacity-20 disabled:hover:bg-transparent cursor-pointer disabled:cursor-not-allowed" title="Undo">↩</button>
+            {/* Redo */}
+            <button onClick={handleRedo} disabled={historyIndex >= history.length - 1} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised border border-transparent hover:border-line text-xs transition disabled:opacity-20 disabled:hover:bg-transparent cursor-pointer disabled:cursor-not-allowed" title="Redo">↪</button>
 
-                <div className="w-[1px] h-5 bg-line-strong mx-1" />
+            <div className="w-[1px] h-5 bg-line-strong mx-1" />
 
-                {/* Bullet list */}
-                <button
-                  onClick={() => formatList('bullet')}
-                  className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised border border-transparent hover:border-line text-xs transition cursor-pointer"
-                  title="Bullet list"
-                >
-                  •⦙
-                </button>
-                {/* Numbered list */}
-                <button
-                  onClick={() => formatList('number')}
-                  className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised border border-transparent hover:border-line text-xs transition cursor-pointer"
-                  title="Numbered list"
-                >
-                  1.⦙
-                </button>
+            {/* Bullet list */}
+            <button onClick={() => formatList('bullet')} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised border border-transparent hover:border-line text-xs transition cursor-pointer" title="Bullet list">•⦙</button>
+            {/* Numbered list */}
+            <button onClick={() => formatList('number')} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised border border-transparent hover:border-line text-xs transition cursor-pointer" title="Numbered list">1.⦙</button>
 
-                <div className="w-[1px] h-5 bg-line-strong mx-1" />
+            <div className="w-[1px] h-5 bg-line-strong mx-1" />
 
-                {/* Spacer */}
-                <button
-                  onClick={() => insertAtCursor(LINE_SPACER)}
-                  className="px-2.5 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised border border-transparent hover:border-line text-[10px] font-mono transition text-paper-dim cursor-pointer"
-                  title="Insert invisible line spacer (Braille blank)"
+            {/* Spacer */}
+            <button onClick={() => insertAtCursor(LINE_SPACER)} className="px-2.5 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised border border-transparent hover:border-line text-[10px] font-mono transition text-paper-dim cursor-pointer" title="Insert invisible line spacer (Braille blank)">[Spacer]</button>
+          </div>
+
+          {/* Textarea Input area */}
+          <div className="flex-1 px-9 py-7 flex flex-col gap-4 relative">
+            <textarea
+              ref={textareaRef}
+              value={text}
+              onChange={(e) => handleTextChange(e.target.value)}
+              placeholder="Write your LinkedIn post here... Select text or double-click words to apply styles."
+              className="bg-transparent border-none outline-none resize-none flex-1 w-full text-[1.02rem] leading-[1.7] font-sans text-paper placeholder-paper-faint h-full min-h-[350px]"
+            />
+            
+            {/* Unicode Accessibility Warning */}
+            {styledRatio(text) > 0.3 && !isWarningDismissed && (
+              <div className="bg-amber/10 border border-amber/30 rounded-lg p-3 flex justify-between items-start text-xs text-amber shrink-0">
+                <div className="flex-1 leading-relaxed">
+                  <span>Heavy Unicode styling — screen readers can&apos;t read these characters and LinkedIn search can&apos;t index them. </span>
+                  <Link href="/blog/how-linkedin-works-2026#why-sounds-like-ai-is-a-survival-problem-not-a-style-note" target="_blank" className="underline hover:text-paper font-semibold">Why this works &rarr;</Link>
+                </div>
+                <button 
+                  onClick={() => {
+                    setIsWarningDismissed(true);
+                    if (postId) localStorage.setItem(`warning-dismissed-${postId}`, 'true');
+                  }}
+                  className="text-amber hover:text-paper ml-2 font-mono font-bold text-sm leading-none focus:outline-none cursor-pointer"
                 >
-                  [Spacer]
+                  ×
                 </button>
               </div>
+            )}
+          </div>
 
-              {/* Textarea Input area */}
-              <div className="p-4 flex flex-col gap-2">
-                <textarea
-                  ref={textareaRef}
-                  value={text}
-                  onChange={(e) => handleTextChange(e.target.value)}
-                  placeholder="Write your LinkedIn post here... Select text or double-click words to apply styles."
-                  className="bg-transparent border-none outline-none resize-y min-h-[350px] w-full text-base font-sans text-paper placeholder-paper-faint"
-                />
-                
-                {/* Unicode Accessibility Warning */}
-                {styledRatio(text) > 0.3 && !isWarningDismissed && (
-                  <div className="bg-amber/10 border border-amber/30 rounded-lg p-3 flex justify-between items-start text-xs text-amber mt-2 mb-2">
-                    <div className="flex-1 leading-relaxed">
-                      <span>Heavy Unicode styling — screen readers can&apos;t read these characters and LinkedIn search can&apos;t index them. </span>
-                      <Link href="/blog/how-linkedin-works-2026#why-sounds-like-ai-is-a-survival-problem-not-a-style-note" target="_blank" className="underline hover:text-paper font-semibold">Why this works &rarr;</Link>
-                    </div>
-                    <button 
-                      onClick={() => {
-                        setIsWarningDismissed(true);
-                        if (postId) {
-                          localStorage.setItem(`warning-dismissed-${postId}`, 'true');
-                        }
-                      }}
-                      className="text-amber hover:text-paper ml-2 font-mono font-bold text-sm leading-none focus:outline-none cursor-pointer"
-                    >
-                      ×
-                    </button>
-                  </div>
-                )}
+          {/* Character Counter */}
+          <div className="border-t border-line px-9 py-3 flex justify-between items-center text-[0.76rem] font-mono text-paper-dim shrink-0">
+            <span>Unicode code points</span>
+            <span className={charCount > 3000 ? 'text-red font-bold' : 'text-paper'}>
+              {charCount.toLocaleString()} / 3,000
+            </span>
+          </div>
 
-                {/* Character Counter */}
-                <div className="flex justify-between items-center border-t border-line pt-2 text-[10px] font-mono text-paper-dim">
-                  <span>Unicode code points</span>
-                  <span className={charCount > 3000 ? 'text-red font-bold' : ''}>
-                    {charCount.toLocaleString()} / 3,000
-                  </span>
-                </div>
-              </div>
-            </div>
-
+          {/* First Comment & Actions */}
+          <div className="border-t border-line px-9 py-5 flex flex-col gap-5 shrink-0">
             {/* Optional First Comment Section */}
-            <div className="bg-ink-panel border border-line rounded-xl p-4 flex flex-col gap-1.5">
-              <label className="text-sm font-semibold text-paper">First Comment (Optional)</label>
-              <div className="text-xs text-paper-faint leading-relaxed mb-1">
-                Optional. Drop your link or a follow-up here — you&apos;ll post it manually right after, to protect the post&apos;s reach.
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[0.92rem] font-semibold text-paper">First Comment (Optional)</label>
+              <div className="text-[0.8rem] text-paper-faint leading-relaxed mb-2">
+                Drop your link or a follow-up here — you&apos;ll post it manually right after, to protect the post&apos;s reach.
               </div>
               <textarea
                 value={firstComment}
                 onChange={(e) => handleCommentChange(e.target.value)}
                 placeholder="e.g. The repo + write-up are here: ..."
-                className="bg-ink border border-line focus:border-line-strong outline-none rounded-lg p-3 text-sm resize-none h-20 text-paper placeholder-paper-faint"
+                className="bg-ink-panel border border-line focus:border-line-strong outline-none rounded-xl p-3.5 text-[0.92rem] resize-none h-[80px] text-paper placeholder-paper-faint"
               />
             </div>
 
             {/* Action Bar */}
-            <div className="grid grid-cols-3 gap-4">
+            <div className="flex gap-3 items-center">
               <button
                 onClick={handleCopyText}
-                className="px-4 py-2.5 bg-ink hover:bg-ink-raised border border-line hover:border-line-strong text-xs font-semibold rounded-lg transition text-paper cursor-pointer"
+                className="px-5 py-3 bg-ink hover:bg-ink-raised border border-line hover:border-line-strong text-[0.92rem] font-medium rounded-xl transition text-paper cursor-pointer"
               >
                 {copied ? 'Copied!' : 'Copy text'}
               </button>
               <button
                 onClick={handleSchedule}
-                className="px-4 py-2.5 bg-amber/10 hover:bg-amber/20 border border-amber text-xs font-semibold rounded-lg transition text-amber cursor-pointer"
+                className="px-5 py-3 bg-transparent hover:bg-amber/10 border border-amber/40 hover:border-amber/60 text-[0.92rem] font-medium rounded-xl transition text-amber cursor-pointer"
               >
                 Schedule
               </button>
               <button
                 onClick={handlePostNow}
-                className="px-4 py-2.5 bg-gradient-to-r from-blue-deep to-blue hover:opacity-95 text-xs font-bold rounded-lg transition text-white cursor-pointer shadow-md shadow-blue-deep/20"
+                className="ml-auto px-5 py-3 bg-gradient-to-r from-blue-deep to-blue hover:opacity-95 text-[0.92rem] font-bold rounded-xl transition text-white cursor-pointer shadow-md shadow-blue-deep/20 flex items-center gap-2 transform hover:-translate-y-px"
               >
                 Post now
               </button>
             </div>
           </div>
+        </div>
 
-          {/* Right panel: Preview */}
-          <div className={`${isAIStudioOpen ? 'xl:col-span-4' : 'xl:col-span-6'} flex flex-col gap-4`}>
-            <Preview text={text} userName={userInfo.name} avatarUrl={userInfo.image} />
-          </div>
+        {/* Right panel: Preview */}
+        <div className="border-l border-line bg-ink-panel overflow-y-auto p-6 scrollbar-thin">
+          <Preview text={text} userName={userInfo.name} avatarUrl={userInfo.image} />
         </div>
       </div>
-
       {/* Floating Toast Notification */}
       {toastMessage && (
         <div className="fixed bottom-6 left-1/2 transform -translate-x-1/2 bg-ink-panel border border-line px-4 py-2.5 rounded-lg shadow-2xl text-xs font-mono text-paper z-50">

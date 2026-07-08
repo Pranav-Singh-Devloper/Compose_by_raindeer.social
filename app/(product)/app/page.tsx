@@ -343,10 +343,10 @@ export default function DashboardPage() {
 
   return (
     <div
-      className="min-h-screen bg-ink text-paper font-sans"
+      className="min-h-screen bg-ink text-paper font-sans flex flex-col items-center w-full"
       style={{ transition: reduceMotion ? 'none' : 'opacity 0.2s ease-in-out' }}
     >
-      <div className="max-w-5xl mx-auto px-6 py-10 flex flex-col gap-8">
+      <div className="w-full max-w-4xl px-6 py-10 flex flex-col gap-8">
 
         {/* ── Header ──────────────────────────── */}
         <div className="flex justify-between items-center pb-6 border-b border-line">
