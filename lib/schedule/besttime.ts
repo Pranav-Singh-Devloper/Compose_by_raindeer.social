@@ -123,16 +123,16 @@ export function suggest(
   const candidates: Suggestion[] = [];
   const minFuture = new Date(now.getTime() + 5 * 60 * 1000); // At least 5 minutes in future
 
-  // Align candidate checking to start of hours
+  // Align candidate checking to start of hours in UTC to prevent host timezone offset drift
   const startHour = new Date(now.getTime());
-  startHour.setMinutes(0, 0, 0);
+  startHour.setUTCMinutes(0, 0, 0);
 
   // Evaluate candidate hours for the next 7 days (168 slots)
   for (let i = 1; i <= 168; i++) {
     const candidateTime = new Date(startHour.getTime() + i * 60 * 60 * 1000);
     if (candidateTime < minFuture) continue;
 
-    const { weekdayIdx, hour, tzName } = getTzParts(candidateTime, targetTz);
+    const { weekdayIdx, hour, minute, tzName } = getTzParts(candidateTime, targetTz);
 
     // Layer 1 & 2: Base Day and Hour Scoring in Target Timezone
     let score = 0;
@@ -231,7 +231,7 @@ export function suggest(
     const dayStr = dayNames[weekdayIdx];
     const hour12 = hour % 12 || 12;
     const ampm = hour >= 12 ? 'PM' : 'AM';
-    const formattedTime = `${hour12}:00 ${ampm} ${tzName}`;
+    const formattedTime = `${hour12}:${String(minute).padStart(2, '0')} ${ampm} ${tzName}`;
 
     if (isGlobal && (weekdayIdx === 2 || weekdayIdx === 3 || weekdayIdx === 4) && hour === 16) {
       reason = `${dayStr} ${formattedTime} — global timezone straddle (10:00 AM ET / 3:00 PM GMT) for your global audience`;

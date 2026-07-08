@@ -57,38 +57,35 @@ describe('Best-Time Suggestions Heuristic Engine', () => {
 
   it('should assert mathematically correct timezone conversions under DST transition', () => {
     // EST = UTC-5. EDT = UTC-4 (Starts Sunday, March 8, 2026 at 2:00 AM local)
-    // Saturday morning peak: let's force candidate times on Sat March 7 and Mon March 9.
-    // 8:00 AM local ET on March 7 (EST) must equal 13:00 UTC (1:00 PM UTC).
-    // 8:00 AM local ET on March 9 (EDT) must equal 12:00 UTC (12:00 PM UTC).
+    // 8:00 AM local ET on March 3 (EST) must equal 13:00 UTC (1:00 PM UTC).
+    // 8:00 AM local ET on March 10 (EDT) must equal 12:00 UTC (12:00 PM UTC).
 
-    const satMorningEst = new Date('2026-03-07T13:00:00Z'); // 8:00 AM EST
-    const monMorningEdt = new Date('2026-03-09T12:00:00Z'); // 8:00 AM EDT
+    const tueMorningEst = new Date('2026-03-03T13:00:00Z'); // 8:00 AM EST
+    const tueMorningEdt = new Date('2026-03-10T12:00:00Z'); // 8:00 AM EDT
 
-    const resultSat = suggest('America/New_York', new Date(satMorningEst.getTime() - 60 * 60 * 1000), {
+    const resultEst = suggest('America/New_York', new Date('2026-03-03T00:00:00Z'), {
       geography: 'us',
       format: 'text',
     });
 
-    const resultMon = suggest('America/New_York', new Date(monMorningEdt.getTime() - 60 * 60 * 1000), {
+    const resultEdt = suggest('America/New_York', new Date('2026-03-10T00:00:00Z'), {
       geography: 'us',
       format: 'text',
     });
 
-    // Check that Saturday candidate slot has 8:00 AM local
-    const satSug = resultSat.primary.find(
-      (s) => Math.abs(s.datetime.getTime() - satMorningEst.getTime()) < 10 * 60 * 1000
+    // Check that Tuesday March 3 candidate slot has 8:00 AM local EST
+    const estSug = resultEst.primary.find(
+      (s) => Math.abs(s.datetime.getTime() - tueMorningEst.getTime()) < 10 * 60 * 1000
     );
-    if (satSug) {
-      expect(satSug.reason).toSatisfy((r: unknown) => typeof r === 'string' && (r.includes('EST') || r.includes('GMT-5')));
-    }
+    expect(estSug).toBeDefined();
+    expect(estSug!.reason).toSatisfy((r: unknown) => typeof r === 'string' && (r.includes('EST') || r.includes('GMT-5')));
 
-    // Check that Monday candidate slot has 8:00 AM local
-    const monSug = resultMon.primary.find(
-      (s) => Math.abs(s.datetime.getTime() - monMorningEdt.getTime()) < 10 * 60 * 1000
+    // Check that Tuesday March 10 candidate slot has 8:00 AM local EDT
+    const edtSug = resultEdt.primary.find(
+      (s) => Math.abs(s.datetime.getTime() - tueMorningEdt.getTime()) < 10 * 60 * 1000
     );
-    if (monSug) {
-      expect(monSug.reason).toSatisfy((r: unknown) => typeof r === 'string' && (r.includes('EDT') || r.includes('GMT-4')));
-    }
+    expect(edtSug).toBeDefined();
+    expect(edtSug!.reason).toSatisfy((r: unknown) => typeof r === 'string' && (r.includes('EDT') || r.includes('GMT-4')));
   });
 
   it('should anchor suggestions to target audience geography instead of user local session timezone', () => {
@@ -101,7 +98,7 @@ describe('Best-Time Suggestions Heuristic Engine', () => {
     expect(result.isFallback).toBe(false);
 
     expect(result.primary[0].reason).toSatisfy((r: unknown) => typeof r === 'string' && (r.includes('IST') || r.includes('GMT+5:30')));
-    expect(result.primary[0].reason).toSatisfy((r: unknown) => typeof r === 'string' && (r.includes('9:00 AM') || r.includes('9:00')));
+    expect(result.primary[0].reason).toSatisfy((r: unknown) => typeof r === 'string' && (r.includes('9:00 AM') || r.includes('9:30 AM') || r.includes('9:00') || r.includes('9:30')));
   });
 
   it('should use straddle logic for Global geography targeting CET and ET waking hours', () => {
