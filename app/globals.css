@@ -32,26 +32,34 @@
 /* ───────────────────────────────────────────────
    TAILWIND @theme MAPPING
    ─────────────────────────────────────────────── */
-@theme inline {
-  /* Fonts */
+@theme {
+  /* ── Backgrounds */
+  --color-ink:          #0B0B0D;
+  --color-ink-raised:   #141417;
+  --color-ink-panel:    #0F0F12;
+
+  /* ── Text */
+  --color-paper:        #ECE7DD;
+  --color-paper-dim:    #96938B;
+  --color-paper-faint:  #5A584F;
+
+  /* ── Brand blue */
+  --color-blue:         #5C93FF;
+  --color-blue-deep:    #2E6BFF;
+
+  /* ── Semantic */
+  --color-red:          #E5635B;
+  --color-green:        #5FD08A;
+  --color-amber:        #E0A64E;
+
+  /* ── Borders (rgba — Tailwind v4 handles these correctly in @theme) */
+  --color-line:         rgba(236,231,221,0.11);
+  --color-line-strong:  rgba(236,231,221,0.20);
+
+  /* ── Fonts */
   --font-serif: var(--font-fraunces);
   --font-sans:  var(--font-inter);
   --font-mono:  var(--font-spline-mono);
-
-  /* Color aliases */
-  --color-ink:         var(--ink);
-  --color-ink-raised:  var(--ink-raised);
-  --color-ink-panel:   var(--ink-panel);
-  --color-paper:       var(--paper);
-  --color-paper-dim:   var(--paper-dim);
-  --color-paper-faint: var(--paper-faint);
-  --color-blue:        var(--blue);
-  --color-blue-deep:   var(--blue-deep);
-  --color-line:        var(--line);
-  --color-line-strong: var(--line-strong);
-  --color-red:         var(--red);
-  --color-green:       var(--green);
-  --color-amber:       var(--amber);
 }
 
 /* ───────────────────────────────────────────────
