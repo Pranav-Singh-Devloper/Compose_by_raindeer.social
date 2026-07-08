@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compose — Research &amp; Strategy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Inter:wght@400;500;600&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0B0B0D;--ink-raised:#141417;--ink-panel:#0F0F12;
+    --paper:#ECE7DD;--paper-dim:#96938B;--paper-faint:#5A584F;
+    --blue:#5C93FF;--blue-deep:#2E6BFF;--red:#E5635B;
+    --line:rgba(236,231,221,0.11);--line-strong:rgba(236,231,221,0.2);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{background:var(--ink);color:var(--paper);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;line-height:1.65}
+  ::selection{background:var(--blue);color:#fff}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 40px}
+  .label{font-family:'Spline Sans Mono',monospace;font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:var(--paper-dim)}
+  .label .dot{color:var(--blue)}
+  a{color:inherit}
+
+  nav{position:sticky;top:0;z-index:50;background:rgba(11,11,13,0.72);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+  .nav-inner{display:flex;align-items:center;justify-content:space-between;height:74px}
+  .brand{display:flex;align-items:center;gap:12px;font-family:'Fraunces',serif;font-weight:500;font-size:1.35rem;letter-spacing:-0.01em}
+  .brand-mark{width:30px;height:30px;border-radius:8px;background:linear-gradient(150deg,var(--blue),var(--blue-deep));display:flex;align-items:center;justify-content:center;font-family:'Fraunces',serif;font-weight:600;color:#fff;font-size:1rem;box-shadow:0 0 24px rgba(46,107,255,.35)}
+  .nav-links{display:flex;align-items:center;gap:34px}
+  .nav-links a{color:var(--paper-dim);text-decoration:none;font-size:.92rem;transition:color .2s}
+  .nav-links a:hover{color:var(--paper)}
+  .nav-cta{border:1px solid var(--line-strong);border-radius:100px;padding:9px 20px;color:var(--paper)!important;font-weight:500;transition:.2s}
+  .nav-cta:hover{border-color:var(--blue);background:rgba(92,147,255,.08)}
+
+  /* HERO */
+  .hero{padding:96px 0 54px;position:relative;overflow:hidden}
+  #nodes{position:absolute;inset:0;z-index:0;opacity:.6}
+  .hero .wrap{position:relative;z-index:1}
+  .kicker{margin-bottom:26px}
+  .hero h1{font-family:'Fraunces',serif;font-weight:400;font-size:clamp(3rem,7vw,6rem);line-height:.98;letter-spacing:-0.025em;max-width:16ch}
+  .hero h1 em{font-style:italic;color:var(--blue)}
+  .hero .sub{max-width:56ch;font-size:1.22rem;line-height:1.55;color:var(--paper-dim);margin-top:28px}
+  .hero .sub b{color:var(--paper);font-weight:500}
+
+  /* FILTER BAR */
+  .filterbar{border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:56px}
+  .filter-inner{display:flex;align-items:center;gap:10px;padding:20px 0}
+  .chip{font-family:'Spline Sans Mono',monospace;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;padding:9px 18px;border-radius:100px;border:1px solid var(--line);color:var(--paper-dim);cursor:pointer;transition:.2s;background:transparent}
+  .chip:hover{border-color:var(--line-strong);color:var(--paper)}
+  .chip.active{background:var(--paper);color:var(--ink);border-color:var(--paper);font-weight:500}
+
+  /* FEATURED (lead article) */
+  .feed{padding:60px 0 90px}
+  .featured{
+    display:grid;grid-template-columns:1.15fr .85fr;gap:0;
+    border:1px solid var(--line);border-radius:20px;overflow:hidden;
+    background:linear-gradient(150deg,rgba(46,107,255,.06),rgba(46,107,255,.01));
+    margin-bottom:40px;transition:border-color .3s,transform .3s;
+  }
+  .featured:hover{border-color:rgba(92,147,255,.3);transform:translateY(-3px)}
+  .featured-body{padding:48px}
+  .featured .meta{display:flex;align-items:center;gap:14px;margin-bottom:26px}
+  .cat{font-family:'Spline Sans Mono',monospace;font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--blue)}
+  .dotsep{color:var(--paper-faint)}
+  .readtime{font-family:'Spline Sans Mono',monospace;font-size:.72rem;letter-spacing:.1em;color:var(--paper-dim)}
+  .featured h2{font-family:'Fraunces',serif;font-weight:400;font-size:2.5rem;line-height:1.05;letter-spacing:-0.02em;margin-bottom:20px}
+  .featured .excerpt{color:var(--paper-dim);font-size:1.08rem;line-height:1.6;max-width:52ch}
+  .featured .foot{display:flex;justify-content:space-between;align-items:center;margin-top:36px;padding-top:24px;border-top:1px solid var(--line)}
+  .byline{font-family:'Spline Sans Mono',monospace;font-size:.78rem;color:var(--paper-dim)}
+  .arrow{width:46px;height:46px;border-radius:50%;border:1px solid var(--line-strong);display:flex;align-items:center;justify-content:center;color:var(--paper);transition:.25s}
+  .featured:hover .arrow{background:var(--blue);border-color:var(--blue);transform:translate(3px,-3px)}
+  .featured-aside{
+    border-left:1px solid var(--line);padding:48px 40px;display:flex;flex-direction:column;justify-content:space-between;
+    background:rgba(0,0,0,0.15);
+  }
+  .aside-label{font-family:'Spline Sans Mono',monospace;font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:var(--paper-faint);margin-bottom:20px}
+  .aside-stat{font-family:'Fraunces',serif;font-size:3.4rem;line-height:1;color:var(--paper);letter-spacing:-0.02em}
+  .aside-stat .u{font-size:1.4rem;color:var(--blue)}
+  .aside-caption{color:var(--paper-dim);font-size:.94rem;line-height:1.5;margin-top:14px}
+  .aside-mark{font-family:'Fraunces',serif;font-style:italic;color:var(--paper-faint);font-size:1rem;margin-top:24px}
+
+  /* GRID of remaining posts */
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+  .card{border:1px solid var(--line);border-radius:16px;padding:36px;transition:.3s;position:relative;background:var(--ink-panel)}
+  .card:hover{border-color:rgba(92,147,255,.28);transform:translateY(-3px)}
+  .card .meta{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+  .card h3{font-family:'Fraunces',serif;font-weight:400;font-size:1.6rem;line-height:1.12;letter-spacing:-0.01em;margin-bottom:16px}
+  .card .excerpt{color:var(--paper-dim);font-size:1rem;line-height:1.58}
+  .card .foot{display:flex;justify-content:space-between;align-items:center;margin-top:28px;padding-top:20px;border-top:1px solid var(--line)}
+  .date{font-family:'Spline Sans Mono',monospace;font-size:.74rem;color:var(--paper-faint)}
+
+  footer{border-top:1px solid var(--line);padding:44px 0}
+  .foot-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:20px}
+  .foot-colophon{font-family:'Spline Sans Mono',monospace;font-size:.74rem;letter-spacing:.05em;color:var(--paper-faint)}
+  .foot-links{display:flex;gap:26px}
+  .foot-links a{color:var(--paper-dim);text-decoration:none;font-size:.88rem}
+  .foot-links a:hover{color:var(--paper)}
+
+  @media(max-width:900px){
+    .wrap{padding:0 24px}
+    .featured{grid-template-columns:1fr}
+    .featured-aside{border-left:none;border-top:1px solid var(--line)}
+    .grid{grid-template-columns:1fr}
+    .featured-body{padding:34px}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap nav-inner">
+    <div class="brand"><span class="brand-mark">C</span>Compose</div>
+    <div class="nav-links">
+      <a href="#">Home</a>
+      <a href="#">Security &amp; Trust</a>
+      <a href="#" class="nav-cta">Launch app</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <canvas id="nodes"></canvas>
+  <div class="wrap">
+    <div class="kicker label"><span class="dot">◆</span> RESEARCH &amp; STRATEGY</div>
+    <h1>How LinkedIn <em>actually</em> works.</h1>
+    <p class="sub">Data-backed algorithm benchmarks, original strategy research, and playbooks you can act on. <b>Written honestly — with zero guarantees, and the receipts to back every number.</b></p>
+  </div>
+</header>
+
+<div class="filterbar">
+  <div class="wrap filter-inner">
+    <span class="label" style="margin-right:8px">FILTER —</span>
+    <button class="chip active">All</button>
+    <button class="chip">LinkedIn Strategy</button>
+    <button class="chip">Trend Discovery</button>
+  </div>
+</div>
+
+<section class="feed">
+  <div class="wrap">
+
+    <!-- FEATURED -->
+    <article class="featured">
+      <div class="featured-body">
+        <div class="meta">
+          <span class="cat">LinkedIn Strategy</span>
+          <span class="dotsep">◆</span>
+          <span class="readtime">14 MIN READ</span>
+        </div>
+        <h2>How LinkedIn actually works in 2026 (and what that means for your posts)</h2>
+        <p class="excerpt">LinkedIn rebuilt its algorithm around a single 150-billion-parameter model. Here's what changed, what actually moves reach now, and the honest limits of what any tool — including ours — can promise.</p>
+        <div class="foot">
+          <span class="byline">BY PRANAV SINGH · 7 JUL 2026</span>
+          <div class="arrow">→</div>
+        </div>
+      </div>
+      <aside class="featured-aside">
+        <div>
+          <div class="aside-label">The number that reframes everything</div>
+          <div class="aside-stat">~80<span class="u">%</span></div>
+          <div class="aside-caption">of who reads your post is decided by the first two lines — before the fold.</div>
+        </div>
+        <div class="aside-mark">"Timing is a tiebreaker, not magic."</div>
+      </aside>
+    </article>
+
+    <!-- GRID -->
+    <div class="grid">
+      <article class="card">
+        <div class="meta">
+          <span class="cat">LinkedIn Strategy</span><span class="dotsep">◆</span><span class="readtime">13 MIN</span>
+        </div>
+        <h3>Why your company page isn't growing on LinkedIn (and what to do instead)</h3>
+        <p class="excerpt">Company page reach fell by two-thirds. The uncomfortable truth: your page was never the distribution channel — your people are.</p>
+        <div class="foot"><span class="byline">PRANAV SINGH</span><span class="date">7 JUL 2026</span></div>
+      </article>
+
+      <article class="card">
+        <div class="meta">
+          <span class="cat">Trend Discovery</span><span class="dotsep">◆</span><span class="readtime">12 MIN</span>
+        </div>
+        <h3>You can't search LinkedIn for trends. Here's what actually works.</h3>
+        <p class="excerpt">LinkedIn is a walled garden its trends hide behind. The way to catch a wave early is to watch the water upstream.</p>
+        <div class="foot"><span class="byline">PRANAV SINGH</span><span class="date">8 JUL 2026</span></div>
+      </article>
+    </div>
+
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot-row">
+    <span class="foot-colophon">© 2026 COMPOSE — BY RAINDEER.SOCIAL · MIT LICENSED</span>
+    <div class="foot-links">
+      <a href="#">Security Details</a>
+      <a href="#">GitHub</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+const reduce=window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+(function(){
+  const c=document.getElementById('nodes');if(!c)return;const ctx=c.getContext('2d');
+  let w,h,dpr,nodes=[],mouse={x:-999,y:-999},raf,running=true;
+  function size(){dpr=Math.min(devicePixelRatio||1,1.5);const r=c.parentElement.getBoundingClientRect();w=r.width;h=r.height;c.width=w*dpr;c.height=h*dpr;c.style.width=w+'px';c.style.height=h+'px';ctx.setTransform(dpr,0,0,dpr,0,0);const n=Math.min(55,Math.floor(w*h/20000));nodes=Array.from({length:n},()=>({x:Math.random()*w,y:Math.random()*h,vx:(Math.random()-.5)*.18,vy:(Math.random()-.5)*.18}));}
+  function step(){if(!running)return;ctx.clearRect(0,0,w,h);for(const n of nodes){n.x+=n.vx;n.y+=n.vy;if(n.x<0||n.x>w)n.vx*=-1;if(n.y<0||n.y>h)n.vy*=-1;const d=Math.hypot(n.x-mouse.x,n.y-mouse.y),near=d<140;ctx.beginPath();ctx.arc(n.x,n.y,near?2.2:1.4,0,7);ctx.fillStyle=near?`rgba(92,147,255,${1-d/140})`:'rgba(150,147,139,0.45)';ctx.fill();}for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){const a=nodes[i],b=nodes[j],d=Math.hypot(a.x-b.x,a.y-b.y);if(d<130){const m=Math.hypot((a.x+b.x)/2-mouse.x,(a.y+b.y)/2-mouse.y),g=m<150;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle=g?`rgba(92,147,255,${.3*(1-d/130)})`:`rgba(150,147,139,${.1*(1-d/130)})`;ctx.lineWidth=g?1:.5;ctx.stroke();}}raf=requestAnimationFrame(step);}
+  size();if(!reduce)step();
+  addEventListener('resize',()=>{cancelAnimationFrame(raf);size();if(!reduce)step();});
+  addEventListener('mousemove',e=>{const r=c.getBoundingClientRect();mouse.x=e.clientX-r.left;mouse.y=e.clientY-r.top;});
+  new IntersectionObserver(([en])=>{running=en.isIntersecting&&!reduce;if(running)step();else cancelAnimationFrame(raf);},{threshold:0}).observe(c.parentElement);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compose — Security &amp; Trust</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Inter:wght@400;500;600&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0B0B0D;--ink-raised:#141417;--ink-panel:#0F0F12;
+    --paper:#ECE7DD;--paper-dim:#96938B;--paper-faint:#5A584F;
+    --blue:#5C93FF;--blue-deep:#2E6BFF;--green:#5FD08A;
+    --line:rgba(236,231,221,0.11);--line-strong:rgba(236,231,221,0.2);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{background:var(--ink);color:var(--paper);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;line-height:1.65}
+  ::selection{background:var(--blue);color:#fff}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 40px}
+  .label{font-family:'Spline Sans Mono',monospace;font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:var(--paper-dim)}
+  .label .dot{color:var(--blue)}
+
+  nav{position:sticky;top:0;z-index:50;background:rgba(11,11,13,0.72);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+  .nav-inner{display:flex;align-items:center;justify-content:space-between;height:74px}
+  .brand{display:flex;align-items:center;gap:12px;font-family:'Fraunces',serif;font-weight:500;font-size:1.35rem;letter-spacing:-0.01em}
+  .brand-mark{width:30px;height:30px;border-radius:8px;background:linear-gradient(150deg,var(--blue),var(--blue-deep));display:flex;align-items:center;justify-content:center;font-family:'Fraunces',serif;font-weight:600;color:#fff;font-size:1rem;box-shadow:0 0 24px rgba(46,107,255,.35)}
+  .nav-links{display:flex;align-items:center;gap:34px}
+  .nav-links a{color:var(--paper-dim);text-decoration:none;font-size:.92rem;transition:.2s}
+  .nav-links a:hover{color:var(--paper)}
+  .nav-cta{border:1px solid var(--line-strong);border-radius:100px;padding:9px 20px;color:var(--paper)!important;font-weight:500;transition:.2s}
+  .nav-cta:hover{border-color:var(--blue);background:rgba(92,147,255,.08)}
+
+  .back{display:inline-flex;align-items:center;gap:8px;color:var(--paper-dim);text-decoration:none;font-family:'Spline Sans Mono',monospace;font-size:.8rem;letter-spacing:.05em;margin-bottom:32px;transition:.2s}
+  .back:hover{color:var(--paper)}
+
+  .hero{padding:80px 0 40px}
+  .hero h1{font-family:'Fraunces',serif;font-weight:400;font-size:clamp(3rem,7vw,5.6rem);line-height:1;letter-spacing:-0.025em}
+  .hero h1 em{font-style:italic;color:var(--blue)}
+  .hero .sub{max-width:60ch;font-size:1.2rem;line-height:1.6;color:var(--paper-dim);margin-top:26px}
+  .hero .sub b{color:var(--paper);font-weight:500}
+
+  /* pledge banner */
+  .pledge{border:1px solid var(--line);border-radius:16px;padding:26px 30px;margin-top:44px;display:flex;align-items:center;gap:20px;background:linear-gradient(150deg,rgba(95,208,138,.05),transparent)}
+  .pledge .icon{width:44px;height:44px;flex-shrink:0;border-radius:12px;background:rgba(95,208,138,.1);display:flex;align-items:center;justify-content:center;color:var(--green);font-size:1.3rem;border:1px solid rgba(95,208,138,.25)}
+  .pledge .txt{font-size:1.02rem;line-height:1.5}
+  .pledge .txt b{color:var(--paper);font-weight:500}
+  .pledge .txt span{color:var(--paper-dim)}
+
+  .divider{height:1px;background:var(--line);margin:64px 0}
+
+  /* items */
+  .items{padding-bottom:70px}
+  .item{display:grid;grid-template-columns:64px 1fr;gap:32px;padding:44px 0;border-bottom:1px solid var(--line)}
+  .item:last-child{border-bottom:none}
+  .item-no{font-family:'Fraunces',serif;font-size:2.6rem;color:var(--paper-faint);line-height:1;letter-spacing:-0.02em}
+  .item h2{font-family:'Fraunces',serif;font-weight:400;font-size:1.9rem;line-height:1.1;letter-spacing:-0.01em;margin-bottom:18px}
+  .item p{color:var(--paper-dim);font-size:1.08rem;line-height:1.62;max-width:64ch}
+  .item p b{color:var(--paper);font-weight:500}
+  .src{display:inline-flex;align-items:center;gap:10px;margin-top:22px;font-family:'Spline Sans Mono',monospace;font-size:.84rem;background:var(--ink-panel);border:1px solid var(--line);border-radius:8px;padding:10px 16px;color:var(--paper-dim);text-decoration:none;transition:.2s}
+  .src:hover{border-color:rgba(92,147,255,.3);color:var(--paper)}
+  .src .file{color:var(--blue)}
+  .src .ext{color:var(--paper-faint);margin-left:auto}
+  .srcs{display:flex;flex-direction:column;gap:10px;align-items:flex-start;margin-top:22px}
+  .srcs .src{margin-top:0}
+
+  /* verify cta */
+  .verify{border:1px solid var(--line-strong);border-radius:20px;padding:48px;text-align:center;margin-bottom:80px;background:linear-gradient(160deg,rgba(46,107,255,.06),transparent)}
+  .verify h2{font-family:'Fraunces',serif;font-weight:400;font-size:2.2rem;letter-spacing:-0.01em;margin-bottom:14px}
+  .verify p{color:var(--paper-dim);font-size:1.06rem;max-width:50ch;margin:0 auto 30px}
+  .verify-btns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+  .btn{font-size:.98rem;font-weight:500;text-decoration:none;border-radius:10px;padding:14px 28px;display:inline-flex;align-items:center;gap:9px;transition:.2s}
+  .btn-primary{background:var(--paper);color:var(--ink)}
+  .btn-primary:hover{background:#fff;transform:translateY(-1px)}
+  .btn-ghost{color:var(--paper);border:1px solid var(--line-strong)}
+  .btn-ghost:hover{border-color:var(--blue);color:var(--blue)}
+
+  footer{border-top:1px solid var(--line);padding:44px 0}
+  .foot-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:20px}
+  .foot-colophon{font-family:'Spline Sans Mono',monospace;font-size:.74rem;letter-spacing:.05em;color:var(--paper-faint)}
+  .foot-links{display:flex;gap:26px}
+  .foot-links a{color:var(--paper-dim);text-decoration:none;font-size:.88rem}
+  .foot-links a:hover{color:var(--paper)}
+
+  @media(max-width:760px){
+    .wrap{padding:0 24px}
+    .item{grid-template-columns:1fr;gap:14px}
+    .item-no{font-size:2rem}
+    .pledge{flex-direction:column;align-items:flex-start}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap nav-inner">
+    <div class="brand"><span class="brand-mark">C</span>Compose</div>
+    <div class="nav-links">
+      <a href="#">Home</a>
+      <a href="#">Blog</a>
+      <a href="#" class="nav-cta">Launch app</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <a href="#" class="back">← BACK TO HOME</a>
+    <h1>Verify, don't <em>trust.</em></h1>
+    <p class="sub">You bring your own API keys, so we engineered Compose to never see or store them. <b>Every claim on this page links to the exact line of source code that proves it.</b> Read it yourself — that's the point.</p>
+
+    <div class="pledge">
+      <div class="icon">✓</div>
+      <div class="txt"><b>Your Groq &amp; Tavily keys never touch our servers.</b> <span>Not in a database, not in a log, not in an error report. There is no table for them to live in — and the schema below proves it.</span></div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap"><div class="divider"></div></div>
+
+<section class="items">
+  <div class="wrap">
+
+    <div class="item">
+      <div class="item-no">01</div>
+      <div>
+        <h2>Where your API keys live</h2>
+        <p>Your Groq and Tavily keys are <b>never sent to our servers for storage</b>. They're encrypted with WebCrypto (AES-GCM 256-bit, PBKDF2-derived from your passphrase) and held only in your own browser's local database — IndexedDB. They leave the browser only as a request header, in-flight, and never land anywhere on our side.</p>
+        <a class="src" href="#"><span>Source:</span> <span class="file">lib/vault/vault.ts</span> <span class="ext">L1–631 ↗</span></a>
+      </div>
+    </div>
+
+    <div class="item">
+      <div class="item-no">02</div>
+      <div>
+        <h2>The zero-log stateless proxy</h2>
+        <p>To bypass CORS, your browser's AI requests pass through a stateless proxy on our server. It forwards your request body verbatim, applies rate limiting, and returns the stream immediately. <b>By construction it logs nothing</b> — no console output, no request or response bodies, no tracing headers. A build-time lint rule makes logging in that directory impossible to ship.</p>
+        <div class="srcs">
+          <a class="src" href="#"><span>Source:</span> <span class="file">lib/proxyHelper.ts</span> <span class="ext">L13–107 ↗</span></a>
+          <a class="src" href="#"><span>Source:</span> <span class="file">eslint.config.mjs</span> <span class="ext">L16–21 · no-console enforce ↗</span></a>
+        </div>
+      </div>
+    </div>
+
+    <div class="item">
+      <div class="item-no">03</div>
+      <div>
+        <h2>Encrypted LinkedIn connections</h2>
+        <p>When you connect LinkedIn, we encrypt your OAuth access and refresh tokens at the application layer with AES-256-GCM and a unique 96-bit random IV per encryption. <b>The master key lives only in server environment variables</b> — never committed, never visible to database users, and decrypted only in the moment a post is published on your behalf.</p>
+        <a class="src" href="#"><span>Source:</span> <span class="file">lib/crypto.ts</span> <span class="ext">L19–55 ↗</span></a>
+      </div>
+    </div>
+
+    <div class="item">
+      <div class="item-no">04</div>
+      <div>
+        <h2>There is no API-keys table</h2>
+        <p>We completely omitted any API-keys table or credentials column from our database schema. <b>There is no server-side surface where your keys could be collected — or stolen in a breach.</b> The absence is deliberate, and it's the strongest security guarantee we can offer: we can't leak what we never built a place to keep.</p>
+        <a class="src" href="#"><span>Source:</span> <span class="file">lib/db/schema.ts</span> <span class="ext">L1–101 ↗</span></a>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="verify">
+      <h2>Don't take our word for it.</h2>
+      <p>The entire codebase is open source. Read the four files above, or open your browser's network tab while you use Compose and watch where your keys go. (Nowhere.)</p>
+      <div class="verify-btns">
+        <a href="#" class="btn btn-primary">Read the source on GitHub →</a>
+        <a href="#" class="btn btn-ghost">How to audit the network tab</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot-row">
+    <span class="foot-colophon">© 2026 COMPOSE — BY RAINDEER.SOCIAL · MIT LICENSED</span>
+    <div class="foot-links">
+      <a href="#">Blog</a>
+      <a href="#">GitHub</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -4,7 +4,6 @@ import { Metadata } from 'next';
 import { MDXRemote } from 'next-mdx-remote/rsc';
 import { getPostBySlug, getAllPosts } from '@/lib/blog';
 import { blogMdxComponents } from '@/components/blog/MarkdownRenderer';
-import DotGrid from '@/components/DotGrid';
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -157,8 +156,7 @@ export default async function BlogPostPage({ params }: PageProps) {
   }
 
   return (
-    <main className="relative min-h-screen bg-[#070B14] overflow-hidden flex flex-col justify-between text-[#E8EDF7]">
-      <DotGrid />
+    <main style={{ background: 'var(--ink)', color: 'var(--paper)', minHeight: '100vh', fontFamily: 'var(--font-inter)' }}>
 
       {/* Structured Schema output */}
       <script
@@ -172,88 +170,130 @@ export default async function BlogPostPage({ params }: PageProps) {
         />
       )}
 
-      {/* Reading Progress Bar (Compositor-only) */}
-      <div className="fixed top-0 left-0 right-0 h-1 bg-[#1E3A8A] z-50">
+      {/* Reading Progress Bar — compositor-only CSS scroll timeline */}
+      <div style={{ position: 'fixed', top: 0, left: 0, right: 0, height: 2, background: 'var(--line)', zIndex: 60 }}>
         <div
-          className="h-full bg-gradient-to-r from-[#60A5FA] to-[#3B82F6] origin-left animate-[progress_linear_both]"
           style={{
-            animationTimeline: 'scroll(root)',
+            height: '100%',
+            background: 'var(--blue)',
+            transformOrigin: 'left',
+            animationTimeline: 'scroll(root)' as string,
+            animationName: 'progress',
+            animationTimingFunction: 'linear',
+            animationFillMode: 'both',
           }}
         />
       </div>
 
-      {/* Hero Header */}
-      <header className="relative z-10 w-full max-w-7xl mx-auto px-6 py-6 flex justify-between items-center border-b border-[rgba(148,171,255,0.06)] bg-[#070B14]/40 backdrop-blur-md">
-        <Link href="/" className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-[#1E40AF] to-[#4D8DFF] flex items-center justify-center font-bold text-white tracking-tighter">
-            C
-          </div>
-          <span className="font-bold text-lg tracking-tight font-sans text-white">Compose</span>
-        </Link>
-        <nav className="flex items-center gap-6">
-          <Link href="/blog" className="text-xs font-semibold text-[#4D8DFF] hover:text-[#60A5FA] transition">
-            Blog Index
+      {/* ── NAV */}
+      <nav style={{
+        position: 'sticky', top: 0, zIndex: 50,
+        background: 'rgba(11,11,13,0.72)', backdropFilter: 'blur(14px)',
+        borderBottom: '1px solid var(--line)',
+      }}>
+        <div style={{ maxWidth: 1240, margin: '0 auto', padding: '0 40px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 74 }}>
+          <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none', fontFamily: 'var(--font-fraunces)', fontWeight: 500, fontSize: '1.35rem', letterSpacing: '-0.01em', color: 'var(--paper)' }}>
+            <div style={{ width: 30, height: 30, borderRadius: 8, background: 'linear-gradient(150deg,var(--blue),var(--blue-deep))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600, color: '#fff', fontSize: '1rem', boxShadow: '0 0 24px rgba(46,107,255,.35)' }}>C</div>
+            Compose
           </Link>
-          <Link href="/security" className="text-xs font-semibold text-[#93A5C4] hover:text-white transition">
-            Security &amp; Trust
-          </Link>
-          <Link
-            href="/app"
-            className="px-4 py-1.5 rounded-lg bg-gradient-to-r from-[#1E40AF] to-[#3B82F6] hover:from-[#2563EB] hover:to-[#4D8DFF] text-xs font-bold text-white transition shadow-lg shadow-blue-500/10"
-          >
-            Launch App
-          </Link>
-        </nav>
-      </header>
-
-      {/* Content wrapper */}
-      <article className="relative z-10 flex-1 max-w-3xl mx-auto px-6 py-16 w-full prose prose-invert font-sans">
-        {/* Post title & metadata header */}
-        <div className="space-y-4 mb-10 pb-8 border-b border-[rgba(148,171,255,0.10)]">
-          <div className="flex items-center gap-3 text-xs font-mono text-[#93A5C4] uppercase">
-            <span className="text-[#4D8DFF] font-semibold">{post.frontmatter.category}</span>
-            <span>&bull;</span>
-            <span>{post.frontmatter.readingTime}</span>
-          </div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white leading-tight font-sans">
-            {post.frontmatter.title}
-          </h1>
-          <div className="flex justify-between items-center text-xs text-[#93A5C4] font-mono pt-2">
-            <span>By <a href="https://www.linkedin.com/in/pranav-singh-6126639b/" target="_blank" rel="noopener noreferrer" className="underline hover:text-white transition">{post.frontmatter.author}</a></span>
-            <span>Published {new Date(post.frontmatter.publishedAt).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 34 }}>
+            <Link href="/blog" style={{ color: 'var(--blue)', textDecoration: 'none', fontSize: '.92rem' }}>← Blog</Link>
+            <Link href="/security" style={{ color: 'var(--paper-dim)', textDecoration: 'none', fontSize: '.92rem' }}>Security</Link>
+            <Link href="/app" style={{ border: '1px solid var(--line-strong)', borderRadius: 100, padding: '9px 20px', color: 'var(--paper)', textDecoration: 'none', fontWeight: 500, fontSize: '.92rem' }}>Launch app</Link>
           </div>
         </div>
+      </nav>
 
-        {/* MDX Body contents compiled at build-time */}
-        <div className="space-y-6 max-w-none text-[#93A5C4] font-sans text-sm sm:text-base leading-relaxed">
+      {/* ── ARTICLE HERO */}
+      <header style={{ padding: '80px 0 52px', borderBottom: '1px solid var(--line)' }}>
+        <div style={{ maxWidth: 800, margin: '0 auto', padding: '0 40px' }}>
+          <div style={{ fontFamily: 'var(--font-spline-mono)', fontSize: '.68rem', letterSpacing: '.18em', textTransform: 'uppercase', color: 'var(--blue)', marginBottom: 24 }}>
+            {post.frontmatter.category} · {post.frontmatter.readingTime}
+          </div>
+          <h1 style={{ fontFamily: 'var(--font-fraunces)', fontWeight: 400, fontSize: 'clamp(2.1rem, 5vw, 3.8rem)', lineHeight: 1.05, letterSpacing: '-0.025em', marginBottom: 28 }}>
+            {post.frontmatter.title}
+          </h1>
+          <p style={{ color: 'var(--paper-dim)', fontSize: '1.18rem', lineHeight: 1.6, maxWidth: '58ch', marginBottom: 34 }}>
+            {post.frontmatter.description}
+          </p>
+          <div style={{ display: 'flex', gap: 24, fontFamily: 'var(--font-spline-mono)', fontSize: '.68rem', letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--paper-faint)', alignItems: 'center' }}>
+            <span>
+              By{' '}
+              <a href="https://www.linkedin.com/in/pranav-singh-6126639b/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--paper-dim)', textDecoration: 'underline' }}>
+                {post.frontmatter.author}
+              </a>
+            </span>
+            <span>·</span>
+            <span>{new Date(post.frontmatter.publishedAt).toLocaleDateString('en', { month: 'long', day: 'numeric', year: 'numeric' })}</span>
+          </div>
+        </div>
+      </header>
+
+      {/* ── ARTICLE BODY */}
+      <article style={{ maxWidth: 800, margin: '0 auto', padding: '72px 40px 100px' }}>
+        {/* MDX Body — compiled at build-time */}
+        <div style={{
+          fontSize: '1.08rem', lineHeight: 1.78,
+          color: 'var(--paper-dim)',
+        }} className="blog-prose">
           <MDXRemote source={post.content} components={blogMdxComponents} />
         </div>
 
-        {/* Dynamic Compose CTA callout */}
-        <div className="bg-[#0D1524] border border-[rgba(148,171,255,0.12)] p-6 rounded-xl relative overflow-hidden flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 mt-12 shadow-md shadow-[#070B14]">
-          <div className="space-y-2">
-            <h4 className="text-sm font-bold text-white">Optimize your post strategy, without losing your credentials</h4>
-            <p className="text-xs text-[#93A5C4] max-w-md">
-              Compose is the free, zero-trust B2B LinkedIn content studio. All API keys remain safely in your browser. Engineered odds, not guarantees.
-            </p>
-          </div>
-          <Link
-            href="/app"
-            className="px-4 py-2 bg-gradient-to-r from-[#1E40AF] to-[#3B82F6] hover:from-[#2563EB] hover:to-[#4D8DFF] rounded-lg text-xs font-bold text-white transition whitespace-nowrap"
-          >
-            Launch Studio
-          </Link>
+        {/* Compose CTA callout */}
+        <div style={{
+          marginTop: 80,
+          background: 'var(--ink-panel)',
+          border: '1px solid var(--line-strong)',
+          borderRadius: 18,
+          padding: '40px 44px',
+          display: 'flex', flexDirection: 'column', gap: 20,
+        }}>
+          <div style={{ fontFamily: 'var(--font-spline-mono)', fontSize: '.68rem', letterSpacing: '.16em', textTransform: 'uppercase', color: 'var(--blue)' }}>◆ Try it yourself</div>
+          <h4 style={{ fontFamily: 'var(--font-fraunces)', fontWeight: 400, fontSize: '1.6rem', letterSpacing: '-0.015em', lineHeight: 1.12, marginTop: 0 }}>
+            Optimize your posts without losing your credentials.
+          </h4>
+          <p style={{ color: 'var(--paper-dim)', fontSize: '1rem', lineHeight: 1.6, maxWidth: '44ch' }}>
+            Compose is the free, zero-trust LinkedIn content studio. All API keys stay in your browser — nothing stored, nothing logged.
+          </p>
+          <Link href="/app" style={{
+            display: 'inline-flex', alignItems: 'center', gap: 8,
+            background: 'var(--paper)', color: 'var(--ink)',
+            borderRadius: 10, padding: '13px 24px',
+            fontWeight: 500, fontSize: '.96rem', textDecoration: 'none',
+            width: 'max-content',
+          }}>Launch the studio →</Link>
         </div>
       </article>
 
-      {/* Footer */}
-      <footer className="relative z-10 w-full max-w-7xl mx-auto px-6 py-6 border-t border-[rgba(148,171,255,0.06)] flex flex-col sm:flex-row justify-between items-center gap-4 bg-[#070B14]/40 backdrop-blur-md text-[11px] text-[#93A5C4]">
-        <span>&copy; {new Date().getFullYear()} Compose — by raindeer.social. MIT Licensed.</span>
-        <div className="flex gap-4">
-          <Link href="/security" className="hover:text-white transition">Security Details</Link>
-          <a href="https://github.com/Pranav-Singh-Devloper/Compose_by_raindeer.social.git" target="_blank" rel="noopener noreferrer" className="hover:text-white transition">GitHub</a>
+      {/* ── FOOTER */}
+      <footer style={{ borderTop: '1px solid var(--line)', padding: '36px 0' }}>
+        <div style={{ maxWidth: 1240, margin: '0 auto', padding: '0 40px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16, fontFamily: 'var(--font-spline-mono)', fontSize: '.72rem', letterSpacing: '.1em', color: 'var(--paper-faint)' }}>
+          <span>© {new Date().getFullYear()} COMPOSE · OPEN SOURCE · MIT LICENSED</span>
+          <div style={{ display: 'flex', gap: 24 }}>
+            <Link href="/security" style={{ color: 'var(--paper-faint)', textDecoration: 'none' }}>Security</Link>
+            <a href="https://github.com/Pranav-Singh-Devloper/Compose_by_raindeer.social.git" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--paper-faint)', textDecoration: 'none' }}>GitHub</a>
+          </div>
         </div>
       </footer>
+
+      <style>{`
+        .blog-prose h2, .blog-prose h3, .blog-prose h4 {
+          font-family: var(--font-fraunces) !important;
+          font-weight: 400;
+          letter-spacing: -0.015em;
+          color: var(--paper);
+        }
+        .blog-prose h2 { font-size: 1.9rem; margin: 2.4em 0 .8em; }
+        .blog-prose h3 { font-size: 1.4rem; margin: 2em 0 .6em; }
+        .blog-prose p  { margin-bottom: 1.4em; }
+        .blog-prose a  { color: var(--blue); text-decoration: underline; }
+        .blog-prose strong { color: var(--paper); }
+        .blog-prose code { font-family: var(--font-spline-mono); font-size: .9em; color: var(--paper-dim); background: rgba(255,255,255,.05); padding: 2px 6px; border-radius: 4px; }
+        .blog-prose pre { background: var(--ink-panel); border: 1px solid var(--line); border-radius: 10px; padding: 22px 28px; overflow-x: auto; margin: 1.8em 0; }
+        .blog-prose blockquote { border-left: 3px solid var(--blue); padding-left: 22px; color: var(--paper-dim); margin: 1.8em 0; font-style: italic; }
+        .blog-prose ul, .blog-prose ol { padding-left: 1.6em; margin-bottom: 1.4em; }
+        .blog-prose li { margin-bottom: .4em; }
+      `}</style>
     </main>
   );
 }

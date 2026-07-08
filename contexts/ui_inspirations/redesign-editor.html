@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compose — Post Editor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..500&family=Inter:wght@400;500;600&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0B0B0D;--surface:#101014;--surface-2:#16161B;--surface-3:#1C1C22;
+    --paper:#ECE7DD;--paper-dim:#9A968C;--paper-faint:#63615A;
+    --blue:#5C93FF;--blue-deep:#2E6BFF;--green:#5FD08A;--amber:#E0A64E;--red:#E5635B;
+    --line:rgba(236,231,221,0.09);--line-strong:rgba(236,231,221,0.16);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--ink);color:var(--paper);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;line-height:1.5;font-size:14px}
+  ::selection{background:var(--blue);color:#fff}
+  .mono{font-family:'Spline Sans Mono',monospace}
+
+  /* TOP BAR */
+  .topbar{display:flex;align-items:center;justify-content:space-between;height:64px;padding:0 28px;border-bottom:1px solid var(--line);background:rgba(11,11,13,.8);backdrop-filter:blur(12px);position:sticky;top:0;z-index:20}
+  .top-left{display:flex;align-items:center;gap:22px}
+  .crumb{display:flex;align-items:center;gap:8px;color:var(--paper-dim);text-decoration:none;font-size:.9rem;transition:.2s}
+  .crumb:hover{color:var(--paper)}
+  .crumb.home{color:var(--blue)}
+  .sep{color:var(--line-strong)}
+  .pagetitle{font-weight:600;font-size:1.02rem;letter-spacing:-0.01em}
+  .top-right{display:flex;align-items:center;gap:18px}
+  .toggle-studio{font-size:.85rem;color:var(--paper);border:1px solid var(--line-strong);border-radius:8px;padding:8px 16px;background:var(--surface-2);cursor:pointer;transition:.2s}
+  .toggle-studio:hover{border-color:var(--blue)}
+  .saved{display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--green);font-family:'Spline Sans Mono',monospace}
+  .saved .d{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
+
+  /* LAYOUT */
+  .app{display:grid;grid-template-columns:340px 1fr 400px;gap:0;height:calc(100vh - 64px);overflow:hidden}
+  .panel{overflow-y:auto;padding:24px}
+  .panel::-webkit-scrollbar{width:8px}.panel::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:4px}
+  .col-studio{border-right:1px solid var(--line);background:var(--surface)}
+  .col-editor{background:var(--ink);display:flex;flex-direction:column;padding:0}
+  .col-preview{border-left:1px solid var(--line);background:var(--surface)}
+
+  .panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+  .panel-title{font-weight:600;font-size:.95rem;letter-spacing:-0.01em}
+  .panel-eyebrow{font-family:'Spline Sans Mono',monospace;font-size:.66rem;letter-spacing:.18em;text-transform:uppercase;color:var(--paper-faint)}
+
+  /* STUDIO panel */
+  .field{margin-bottom:18px}
+  .field-label{font-family:'Spline Sans Mono',monospace;font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:var(--paper-dim);margin-bottom:8px;display:block}
+  .select{width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:11px 14px;color:var(--paper);font-size:.9rem;display:flex;align-items:center;justify-content:space-between;cursor:pointer;transition:.2s}
+  .select:hover{border-color:var(--line-strong)}
+  .select.warn{border-color:rgba(229,99,91,.4)}
+  .select .chev{color:var(--paper-faint)}
+  .inline-warn{display:flex;align-items:flex-start;gap:8px;font-size:.82rem;color:var(--red);margin-top:8px;line-height:1.4}
+  .inline-warn::before{content:"!";flex-shrink:0;width:15px;height:15px;border-radius:50%;border:1px solid var(--red);display:flex;align-items:center;justify-content:center;font-size:.62rem;font-weight:600;margin-top:1px}
+
+  /* quota meter card */
+  .meter{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:18px;margin:20px 0}
+  .meter-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .meter-title{font-weight:600;font-size:.86rem}
+  .meter-check{font-family:'Spline Sans Mono',monospace;font-size:.66rem;letter-spacing:.1em;color:var(--blue);cursor:pointer;text-transform:uppercase}
+  .meter-row{margin-bottom:14px}
+  .meter-row:last-child{margin-bottom:0}
+  .meter-label{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}
+  .meter-label .k{font-size:.8rem;color:var(--paper-dim)}
+  .meter-label .v{font-family:'Spline Sans Mono',monospace;font-size:.78rem;color:var(--paper)}
+  .bar{height:6px;background:var(--surface-3);border-radius:3px;overflow:hidden}
+  .bar .fill{height:100%;border-radius:3px}
+  .fill.ok{background:linear-gradient(90deg,var(--green),#4bbf78);width:8%}
+  .fill.mid{background:linear-gradient(90deg,var(--blue),var(--blue-deep));width:100%}
+  .meter-chip{font-family:'Spline Sans Mono',monospace;font-size:.72rem;color:var(--paper);background:var(--surface-3);border-radius:6px;padding:4px 10px}
+
+  /* tabs */
+  .tabs{display:flex;gap:0;border-bottom:1px solid var(--line);margin-bottom:20px}
+  .tab{flex:1;text-align:center;padding:11px;font-size:.88rem;color:var(--paper-dim);cursor:pointer;border-bottom:2px solid transparent;transition:.2s}
+  .tab.active{color:var(--paper);border-bottom-color:var(--blue);font-weight:500}
+
+  /* tavily nudge */
+  .nudge{background:linear-gradient(150deg,rgba(46,107,255,.07),transparent);border:1px solid rgba(92,147,255,.2);border-radius:10px;padding:14px;font-size:.84rem;line-height:1.5;color:var(--paper-dim);margin-bottom:22px}
+  .nudge b{color:var(--paper);font-weight:500}
+  .nudge a{color:var(--blue);text-decoration:none}
+
+  /* blueprint grid */
+  .bp-title{font-family:'Spline Sans Mono',monospace;font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--blue);margin:24px 0 16px;display:flex;align-items:center;gap:8px}
+  .bp-title::before{content:"◆";font-size:.6rem}
+  .bp-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .autoarch{margin-top:16px;font-size:.82rem;color:var(--paper-dim);font-family:'Spline Sans Mono',monospace;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:11px 14px}
+  .autoarch b{color:var(--blue);font-weight:500}
+
+  /* EDITOR center */
+  .ed-toolbar{border-bottom:1px solid var(--line);padding:14px 24px;display:flex;flex-direction:column;gap:12px}
+  .tb-row{display:flex;align-items:center;gap:4px}
+  .tb-btn{width:34px;height:34px;border-radius:7px;display:flex;align-items:center;justify-content:center;color:var(--paper-dim);cursor:pointer;transition:.15s;font-size:.9rem;border:1px solid transparent}
+  .tb-btn:hover{background:var(--surface-2);color:var(--paper);border-color:var(--line)}
+  .tb-btn.b{font-weight:700}.tb-btn.i{font-style:italic;font-family:'Fraunces',serif}.tb-btn.u{text-decoration:underline}.tb-btn.s{text-decoration:line-through}
+  .tb-sep{width:1px;height:22px;background:var(--line-strong);margin:0 8px}
+  .tb-txt{font-family:'Spline Sans Mono',monospace;font-size:.78rem;padding:0 10px;height:34px;display:flex;align-items:center;border-radius:7px;cursor:pointer;color:var(--paper-dim);transition:.15s}
+  .tb-txt:hover{background:var(--surface-2);color:var(--paper)}
+
+  .ed-area{flex:1;padding:28px 36px;overflow-y:auto;font-size:1.02rem;line-height:1.7}
+  .ed-area p{margin-bottom:16px;color:var(--paper)}
+  .ed-area .hook-line{font-weight:500}
+  .ed-area strike{color:var(--paper-faint)}
+  .ed-count{border-top:1px solid var(--line);padding:12px 36px;display:flex;justify-content:space-between;align-items:center;font-family:'Spline Sans Mono',monospace;font-size:.76rem;color:var(--paper-dim)}
+  .ed-count .num{color:var(--paper)}
+
+  /* first comment + actions */
+  .ed-lower{border-top:1px solid var(--line);padding:22px 36px}
+  .fc-label{font-weight:600;font-size:.92rem;margin-bottom:6px}
+  .fc-hint{font-size:.8rem;color:var(--paper-faint);margin-bottom:12px}
+  .fc-input{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;color:var(--paper);font-size:.92rem;font-family:inherit;resize:none;min-height:80px}
+  .fc-input:focus{outline:none;border-color:var(--line-strong)}
+  .actions{display:flex;gap:12px;margin-top:20px;align-items:center}
+  .btn{font-size:.92rem;font-weight:500;border-radius:9px;padding:13px 22px;cursor:pointer;border:none;transition:.2s;display:inline-flex;align-items:center;gap:8px}
+  .btn-ghost{background:var(--surface-2);color:var(--paper);border:1px solid var(--line)}
+  .btn-ghost:hover{border-color:var(--line-strong)}
+  .btn-schedule{background:transparent;color:var(--amber);border:1px solid rgba(224,166,78,.45)}
+  .btn-schedule:hover{background:rgba(224,166,78,.08)}
+  .btn-post{background:linear-gradient(135deg,var(--blue),var(--blue-deep));color:#fff;margin-left:auto;box-shadow:0 4px 20px rgba(46,107,255,.3)}
+  .btn-post:hover{transform:translateY(-1px);box-shadow:0 6px 26px rgba(46,107,255,.4)}
+
+  /* PREVIEW panel */
+  .pv-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+  .pv-controls{display:flex;gap:6px}
+  .pv-ctrl{width:34px;height:34px;border-radius:7px;border:1px solid var(--line);background:var(--surface-2);display:flex;align-items:center;justify-content:center;color:var(--paper-dim);cursor:pointer;transition:.15s}
+  .pv-ctrl.active{border-color:var(--blue);color:var(--blue);background:rgba(92,147,255,.1)}
+  .pv-ctrl:hover{color:var(--paper)}
+
+  /* the light-mode LinkedIn card (independent theme) */
+  .li-card{background:#F4F2EE;border-radius:14px;padding:20px;color:rgba(0,0,0,.9);box-shadow:0 10px 40px rgba(0,0,0,.4)}
+  .li-top{display:flex;align-items:center;gap:11px;margin-bottom:14px}
+  .li-av{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#1e40af);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:1rem}
+  .li-name{font-weight:600;font-size:.94rem;color:#000}
+  .li-sub{font-size:.76rem;color:rgba(0,0,0,.55)}
+  .li-badge{margin-left:auto;font-size:.76rem;color:#0a66c2;font-weight:600;display:flex;align-items:center;gap:4px}
+  .li-body{font-size:.9rem;line-height:1.6;color:rgba(0,0,0,.9)}
+  .li-body .hk{font-weight:600}
+  .li-seemore{color:rgba(0,0,0,.5);font-weight:600}
+  .li-divider{height:1px;background:#E4E2DD;margin:14px 0}
+  .li-actions{display:flex;justify-content:space-between;color:rgba(0,0,0,.6);font-size:.82rem}
+  .li-actions span{display:flex;align-items:center;gap:6px}
+  .pv-note{font-family:'Spline Sans Mono',monospace;font-size:.72rem;color:var(--paper-faint);text-align:center;margin-top:18px;line-height:1.5}
+
+  @media(max-width:1200px){.app{grid-template-columns:300px 1fr 340px}}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="top-left">
+    <a class="crumb home" href="#">← Dashboard</a>
+    <span class="sep">|</span>
+    <a class="crumb" href="#">Learn ↗</a>
+    <span class="sep">|</span>
+    <span class="pagetitle">Post Editor</span>
+  </div>
+  <div class="top-right">
+    <button class="toggle-studio">Hide AI Studio</button>
+    <span class="saved"><span class="d"></span> Saved</span>
+  </div>
+</div>
+
+<div class="app">
+
+  <!-- LEFT: AI STUDIO -->
+  <div class="panel col-studio">
+    <div class="panel-head">
+      <div>
+        <div class="panel-eyebrow">Powered by your Groq key</div>
+        <div class="panel-title" style="margin-top:4px">AI Generation Studio</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="field-label">Groq Model</label>
+      <div class="select warn"><span style="color:var(--paper-faint)">No models available</span><span class="chev">▾</span></div>
+      <div class="inline-warn">Active Groq key is unavailable — check your passphrase in settings.</div>
+    </div>
+
+    <div class="meter">
+      <div class="meter-head">
+        <span class="meter-title">Groq quota</span>
+        <span class="meter-check">Check now →</span>
+      </div>
+      <div class="meter-row">
+        <div class="meter-label"><span class="k">Requests / day</span><span class="v">14,400 / 14,400</span></div>
+        <div class="bar"><div class="fill mid"></div></div>
+      </div>
+      <div class="meter-row">
+        <div class="meter-label"><span class="k">Tokens / minute</span><span class="meter-chip">40.0K / 40K</span></div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <div class="tab active">Main draft</div>
+      <div class="tab">Advocacy package</div>
+    </div>
+
+    <div class="nudge">💡 Want posts backed by <b>live research</b>? Add a Tavily key in <a href="#">settings</a> to pull current facts and sources.</div>
+
+    <div class="bp-title">Strategy blueprint</div>
+    <div class="bp-grid">
+      <div class="field"><label class="field-label">Persona</label><div class="select"><span>Founder</span><span class="chev">▾</span></div></div>
+      <div class="field"><label class="field-label">Niche</label><div class="select"><span>Tech</span><span class="chev">▾</span></div></div>
+      <div class="field"><label class="field-label">Audience</label><div class="select"><span>Buyers</span><span class="chev">▾</span></div></div>
+      <div class="field"><label class="field-label">Geography</label><div class="select"><span>US</span><span class="chev">▾</span></div></div>
+      <div class="field"><label class="field-label">Language</label><div class="select"><span>English</span><span class="chev">▾</span></div></div>
+      <div class="field"><label class="field-label">Primary metric</label><div class="select"><span>Reach</span><span class="chev">▾</span></div></div>
+      <div class="field"><label class="field-label">Input mode</label><div class="select"><span>Topic → idea</span><span class="chev">▾</span></div></div>
+      <div class="field"><label class="field-label">Voice</label><div class="select"><span>Punchy</span><span class="chev">▾</span></div></div>
+    </div>
+    <div class="autoarch">Auto-selected architecture: <b>How-To → Listicle</b></div>
+  </div>
+
+  <!-- CENTER: EDITOR -->
+  <div class="col-editor">
+    <div class="ed-toolbar">
+      <div class="tb-row">
+        <div class="tb-btn b">B</div>
+        <div class="tb-btn i">I</div>
+        <div class="tb-btn u">U</div>
+        <div class="tb-btn s">S</div>
+        <div class="tb-btn mono" style="font-size:.8rem">M</div>
+        <div class="tb-sep"></div>
+        <div class="tb-btn">😊</div>
+        <div class="tb-btn">🖊</div>
+        <div class="tb-sep"></div>
+        <div class="tb-btn">↶</div>
+        <div class="tb-btn">↷</div>
+      </div>
+      <div class="tb-row">
+        <div class="tb-txt">• List</div>
+        <div class="tb-txt">1. Numbered</div>
+        <div class="tb-txt">[ Spacer ]</div>
+      </div>
+    </div>
+
+    <div class="ed-area">
+      <p class="hook-line">Struggling <em>to</em> <strike>get into</strike> land AI roles?</p>
+      <p>Here's the exact path that got me my first offer — no CS degree, no leetcode grind.</p>
+      <p><b>1. I built one real thing before I applied to anything.</b><br>Not a tutorial clone. A tool that solved a problem I actually had, deployed where a stranger could break it.</p>
+      <p><b>2. I wrote about building it.</b><br>The bugs, the dead ends, the two rewrites. That post got me three interviews the tutorial never would have.</p>
+      <p>The portfolio wasn't the point. The proof that I could ship — and explain it — was.</p>
+    </div>
+
+    <div class="ed-count"><span>Unicode code points</span><span><span class="num">914</span> / 3,000</span></div>
+
+    <div class="ed-lower">
+      <div class="fc-label">First comment</div>
+      <div class="fc-hint">Optional. Drop your link or a follow-up here — you'll post it manually right after, to protect the post's reach.</div>
+      <textarea class="fc-input" placeholder="e.g. The repo + write-up are here: ...">The full write-up (with the actual code) is in my newsletter — link in bio.</textarea>
+      <div class="actions">
+        <button class="btn btn-ghost">Copy text</button>
+        <button class="btn btn-schedule">◷ Schedule</button>
+        <button class="btn btn-post">Post to LinkedIn →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: PREVIEW -->
+  <div class="panel col-preview">
+    <div class="pv-head">
+      <div class="panel-title">Live preview</div>
+      <div class="pv-controls">
+        <div class="pv-ctrl" title="Dark mode">🌙</div>
+        <div class="pv-ctrl" title="Mobile">▢</div>
+        <div class="pv-ctrl active" title="Desktop">▭</div>
+      </div>
+    </div>
+
+    <div class="li-card">
+      <div class="li-top">
+        <div class="li-av">P</div>
+        <div>
+          <div class="li-name">Pranav Singh</div>
+          <div class="li-sub">Founder · Now · 🌐</div>
+        </div>
+        <div class="li-badge">in Post</div>
+      </div>
+      <div class="li-body">
+        <span class="hk">Struggling to <s>get into</s> land AI roles?</span><br><br>
+        Here's the exact path that got me my first offer — no CS degree, no leetcode grind. <span class="li-seemore">…see more</span>
+      </div>
+      <div class="li-divider"></div>
+      <div class="li-actions">
+        <span>👍 Like</span><span>💬 Comment</span><span>🔁 Repost</span><span>📩 Send</span>
+      </div>
+    </div>
+
+    <div class="pv-note">This is exactly where LinkedIn cuts to "…see more" on desktop. Toggle mobile to check the tighter fold.</div>
+  </div>
+
+</div>
+</body>
+</html>

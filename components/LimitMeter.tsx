@@ -119,19 +119,19 @@ export default function LimitMeter() {
   const tpmRemaining = snapshot?.tpmRemaining !== undefined ? snapshot.tpmRemaining : 40000;
 
   return (
-    <div className="border border-[#22314D] bg-[#111827] rounded-xl p-3.5 space-y-3 text-[#F3F4F6] text-xs">
+    <div className="border border-line bg-ink-panel rounded-xl p-4.5 space-y-3.5 text-paper text-xs">
       <div className="flex justify-between items-center">
-        <span className="font-semibold text-white">Groq API Quota Meter</span>
+        <span className="font-semibold text-paper">Groq API Quota Meter</span>
         <div className="flex items-center gap-2">
           {snapshot && (
-            <span className="text-[10px] text-[#9CA3AF]">
+            <span className="text-[10px] text-paper-dim">
               Freshness: {freshnessStr}
             </span>
           )}
           <button
             onClick={handleProbe}
             disabled={loading}
-            className="px-2 py-0.5 text-[9px] font-bold bg-[#1F2937] hover:bg-[#374151] border border-[#374151] text-[#38BDF8] rounded uppercase transition disabled:opacity-50"
+            className="px-2.5 py-0.5 text-[9px] font-bold bg-ink-raised hover:bg-ink border border-line-strong text-blue rounded uppercase tracking-wider transition disabled:opacity-50 cursor-pointer"
           >
             {loading ? 'Probing...' : 'Check Status'}
           </button>
@@ -139,34 +139,34 @@ export default function LimitMeter() {
       </div>
 
       {error && (
-        <div className="text-[10px] text-red-400 font-medium leading-none">{error}</div>
+        <div className="text-[10px] text-red font-medium leading-none">{error}</div>
       )}
 
       {/* RPD Bar */}
-      <div className="space-y-1">
-        <div className="flex justify-between text-[10px] text-[#9CA3AF]">
+      <div className="space-y-1.5">
+        <div className="flex justify-between text-[10px] text-paper-dim">
           <span>Requests Daily (RPD)</span>
-          <span className="font-mono text-white">
+          <span className="font-mono text-paper">
             {rpdRemaining.toLocaleString()} / {rpdLimit.toLocaleString()}
           </span>
         </div>
-        <div className="w-full h-1.5 bg-[#1F2937] rounded-full overflow-hidden">
+        <div className="w-full h-1.5 bg-ink rounded-full overflow-hidden">
           <div
             style={{ width: `${rpdPercent}%` }}
             className={`h-full transition-all duration-500 ${
-              rpdPercent < 20 ? 'bg-red-500' : rpdPercent < 55 ? 'bg-amber-500' : 'bg-emerald-500'
+              rpdPercent < 20 ? 'bg-red' : rpdPercent < 55 ? 'bg-amber' : 'bg-green'
             }`}
           />
         </div>
         {countdownStr && (
-          <div className="text-[9px] text-[#9CA3AF] text-right">{countdownStr}</div>
+          <div className="text-[9px] text-paper-faint text-right font-mono">{countdownStr}</div>
         )}
       </div>
 
       {/* TPM Burst Chip */}
-      <div className="flex justify-between items-center text-[10px] border-t border-[#1F2937] pt-2">
-        <span className="text-[#9CA3AF]">Tokens Minute (TPM)</span>
-        <span className="px-2 py-0.5 rounded-full bg-[#1E293B] border border-[#334155] font-mono font-semibold text-white">
+      <div className="flex justify-between items-center text-[10px] border-t border-line pt-3">
+        <span className="text-paper-dim">Tokens Minute (TPM)</span>
+        <span className="px-2 py-0.5 rounded-md bg-ink-raised border border-line-strong font-mono font-semibold text-paper">
           {(tpmRemaining / 1000).toFixed(1)}K / {(tpmLimit / 1000).toFixed(0)}K
         </span>
       </div>

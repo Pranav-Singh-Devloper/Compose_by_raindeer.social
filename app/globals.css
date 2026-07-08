@@ -1,50 +1,159 @@
 @import "tailwindcss";
 
+/* ───────────────────────────────────────────────
+   DESIGN-SYSTEM TOKENS
+   Derived from the mockup :root + 01-design-system.md §2
+   ─────────────────────────────────────────────── */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* ── Backgrounds (blue-tinted near-blacks, not pure #000) */
+  --ink:         #0B0B0D;   /* page base */
+  --ink-raised:  #141417;   /* slightly elevated */
+  --ink-panel:   #0F0F12;   /* card backgrounds */
+
+  /* ── Text (warm paper tones) */
+  --paper:       #ECE7DD;   /* primary text */
+  --paper-dim:   #96938B;   /* secondary / muted */
+  --paper-faint: #5A584F;   /* placeholders, faint labels */
+
+  /* ── Brand blue */
+  --blue:        #5C93FF;   /* links, glow accents */
+  --blue-deep:   #2E6BFF;   /* gradient end / CTA */
+
+  /* ── Semantic */
+  --red:         #E5635B;   /* error / AI-tell underlines */
+  --green:       #5FD08A;   /* success / published */
+  --amber:       #E0A64E;   /* schedule CTA */
+
+  /* ── Borders */
+  --line:        rgba(236,231,221,0.11);
+  --line-strong: rgba(236,231,221,0.20);
 }
 
+/* ───────────────────────────────────────────────
+   TAILWIND @theme MAPPING
+   ─────────────────────────────────────────────── */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* Fonts */
+  --font-serif: var(--font-fraunces);
+  --font-sans:  var(--font-inter);
+  --font-mono:  var(--font-spline-mono);
+
+  /* Color aliases */
+  --color-ink:         var(--ink);
+  --color-ink-raised:  var(--ink-raised);
+  --color-ink-panel:   var(--ink-panel);
+  --color-paper:       var(--paper);
+  --color-paper-dim:   var(--paper-dim);
+  --color-paper-faint: var(--paper-faint);
+  --color-blue:        var(--blue);
+  --color-blue-deep:   var(--blue-deep);
+  --color-line:        var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-red:         var(--red);
+  --color-green:       var(--green);
+  --color-amber:       var(--amber);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* ───────────────────────────────────────────────
+   BASE
+   ─────────────────────────────────────────────── */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-inter), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.65;
+  overflow-x: hidden;
 }
 
+::selection {
+  background: var(--blue);
+  color: #fff;
+}
+
+/* ───────────────────────────────────────────────
+   UTILITY CLASSES
+   ─────────────────────────────────────────────── */
+.font-serif { font-family: var(--font-fraunces), Georgia, serif; }
+.font-mono  { font-family: var(--font-spline-mono), monospace; }
+.font-sans  { font-family: var(--font-inter), system-ui, sans-serif; }
+
+/* Shared reveal animation used by ScrollReveal component */
+.reveal-enter {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.9s cubic-bezier(0.22,1,0.36,1),
+              transform 0.9s cubic-bezier(0.22,1,0.36,1);
+}
+.reveal-enter.in {
+  opacity: 1;
+  transform: none;
+}
+
+/* ── Animated underline for exhibit AI-tell flags */
+.flag {
+  position: relative;
+  background-image: linear-gradient(var(--red), var(--red));
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0% 2px;
+  transition: background-size 0.5s ease;
+}
+.flag.draw { background-size: 100% 2px; }
+
+/* ── Schema lines */
+.schema-line {
+  opacity: 0;
+  transform: translateX(-8px);
+  transition: opacity 0.4s, transform 0.4s;
+}
+.schema-line.in {
+  opacity: 1;
+  transform: none;
+}
+
+/* ───────────────────────────────────────────────
+   REDUCED MOTION — hard floor, per §4
+   ─────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .reveal-enter,
+  .flag,
+  .schema-line {
+    opacity: 1 !important;
+    transform: none !important;
+    background-size: 100% 2px !important;
+  }
+}
+
+/* ───────────────────────────────────────────────
+   EXISTING KEYFRAMES (retained from Phase 4/5)
+   ─────────────────────────────────────────────── */
 @keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
-
 @keyframes progress {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
 }
-
 .animate-fade-in-up {
   animation: fadeInUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }

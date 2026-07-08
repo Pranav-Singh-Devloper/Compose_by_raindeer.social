@@ -657,8 +657,8 @@ function EditorPageInner() {
 
   if (isLoading && postId) {
     return (
-      <div className="min-h-screen bg-[#070B14] flex items-center justify-center text-[#93A5C4]">
-        <div className="text-center font-mono">Loading draft...</div>
+      <div className="min-h-screen bg-ink flex items-center justify-center text-paper-dim font-mono">
+        <div className="text-center">Loading draft...</div>
       </div>
     );
   }
@@ -668,49 +668,51 @@ function EditorPageInner() {
       style={{
         transition: reduceMotion ? 'none' : 'opacity 0.2s ease-in-out',
       }}
-      className="min-h-screen bg-[#070B14] text-[#E8EDF7] p-8"
+      className="min-h-screen bg-ink text-paper p-8 font-sans"
     >
       <div className="max-w-7xl mx-auto flex flex-col gap-6">
         {/* Navigation & Status Header */}
-        <div className="flex justify-between items-center border-b border-[rgba(148,171,255,0.10)] pb-4">
+        <div className="flex justify-between items-center border-b border-line pb-4">
           <div className="flex items-center gap-4">
             <Link
               href="/app"
-              className="text-sm font-semibold text-[#93A5C4] hover:text-[#E8EDF7] transition flex items-center gap-1"
+              className="text-sm font-semibold text-paper-dim hover:text-paper transition flex items-center gap-1"
             >
               ← Dashboard
             </Link>
-            <span className="text-[rgba(148,171,255,0.15)]">|</span>
+            <span className="text-line-strong">|</span>
             <Link
               href="/blog"
               target="_blank"
-              className="text-sm font-semibold text-[#93A5C4] hover:text-[#E8EDF7] transition flex items-center gap-1"
+              className="text-sm font-semibold text-paper-dim hover:text-paper transition flex items-center gap-1"
             >
               Learn ↗
             </Link>
-            <h1 className="text-xl font-bold font-sans tracking-tight">Post Editor</h1>
+            <h1 className="text-xl font-bold font-sans tracking-tight text-paper">Post Editor</h1>
           </div>
 
           <div className="flex items-center gap-4 text-sm">
             <button
               onClick={() => setIsAIStudioOpen(!isAIStudioOpen)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border border-[rgba(148,171,255,0.10)] transition-all ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
                 isAIStudioOpen
-                  ? 'bg-[#1E3A8A]/30 text-[#4D8DFF] border-[#4D8DFF]/30'
-                  : 'bg-[#131D31] text-[#93A5C4] hover:text-[#E8EDF7]'
+                  ? 'bg-blue/10 text-blue border-blue'
+                  : 'bg-ink-raised border-line text-paper-dim hover:text-paper'
               }`}
             >
               {isAIStudioOpen ? 'Hide AI Studio' : 'Show AI Studio'}
             </button>
-            <div className="w-[1px] h-4 bg-[rgba(148,171,255,0.10)]" />
+            <div className="w-[1px] h-4 bg-line" />
             {saveStatus === 'saving' && (
-              <span className="text-[#93A5C4] font-mono">Saving...</span>
+              <span className="text-paper-dim font-mono text-xs">Saving...</span>
             )}
             {saveStatus === 'saved' && (
-              <span className="text-[#34D399] font-mono">● Saved</span>
+              <span className="text-green font-mono text-xs flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-green shadow-[0_0_8px_var(--green)]" /> Saved
+              </span>
             )}
             {saveStatus === 'error' && (
-              <span className="text-[#F87171] font-mono">● Error saving</span>
+              <span className="text-red font-mono text-xs">● Error saving</span>
             )}
           </div>
         </div>
@@ -731,13 +733,13 @@ function EditorPageInner() {
           {/* Middle panel: Editor */}
           <div className={`${isAIStudioOpen ? 'xl:col-span-4' : 'xl:col-span-6'} flex flex-col gap-4`}>
             {/* Integrated Editor Box */}
-            <div className="flex flex-col bg-[#0D1524] border border-[rgba(148,171,255,0.10)] rounded-xl focus-within:border-[rgba(148,171,255,0.22)] transition overflow-hidden">
+            <div className="flex flex-col bg-ink-panel border border-line rounded-xl focus-within:border-line-strong transition overflow-hidden">
               {/* Integrated Toolbar */}
-              <div className="bg-[#131D31]/40 border-b border-[rgba(148,171,255,0.10)] p-2 flex flex-wrap items-center gap-1 text-sm select-none">
+              <div className="bg-ink-raised/40 border-b border-line p-2 flex flex-wrap items-center gap-1 text-sm select-none">
                 {/* Bold */}
                 <button
                   onClick={() => applyFormatting(bold)}
-                  className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#1E3A8A]/30 text-xs font-bold transition text-[#E8EDF7]"
+                  className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised text-xs font-bold transition text-paper hover:border-line border border-transparent cursor-pointer"
                   title="Bold (Cmd+B)"
                 >
                   𝐁
@@ -745,7 +747,7 @@ function EditorPageInner() {
                 {/* Italic */}
                 <button
                   onClick={() => applyFormatting(italic)}
-                  className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#1E3A8A]/30 text-xs italic transition text-[#E8EDF7]"
+                  className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised text-xs italic transition text-paper hover:border-line border border-transparent cursor-pointer"
                   title="Italic (Cmd+I)"
                 >
                   𝘐
@@ -753,7 +755,7 @@ function EditorPageInner() {
                 {/* Underline */}
                 <button
                   onClick={() => applyFormatting(underline)}
-                  className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#1E3A8A]/30 text-xs underline transition text-[#E8EDF7]"
+                  className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised text-xs underline transition text-paper hover:border-line border border-transparent cursor-pointer"
                   title="Underline (Cmd+U)"
                 >
                   U̲
@@ -761,7 +763,7 @@ function EditorPageInner() {
                 {/* Strikethrough */}
                 <button
                   onClick={() => applyFormatting(strikethrough)}
-                  className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#1E3A8A]/30 text-xs line-through transition text-[#E8EDF7]"
+                  className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised text-xs line-through transition text-paper hover:border-line border border-transparent cursor-pointer"
                   title="Strikethrough (Cmd+Shift+X)"
                 >
                   S̶
@@ -769,25 +771,25 @@ function EditorPageInner() {
                 {/* Monospace */}
                 <button
                   onClick={() => applyFormatting(monospace)}
-                  className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#1E3A8A]/30 text-xs font-mono transition text-[#E8EDF7]"
+                  className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised text-xs font-mono transition text-paper hover:border-line border border-transparent cursor-pointer"
                   title="Monospace"
                 >
                   𝙼
                 </button>
                 
-                <div className="w-[1px] h-5 bg-[rgba(148,171,255,0.10)] mx-1" />
+                <div className="w-[1px] h-5 bg-line-strong mx-1" />
                 
                 {/* Emojis */}
                 <div className="relative" ref={emojiPickerRef}>
                   <button
                     onClick={() => setShowEmojiPicker(!showEmojiPicker)}
-                    className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#1E3A8A]/30 text-xs transition"
+                    className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised border border-transparent hover:border-line text-xs transition cursor-pointer"
                     title="Insert emoji"
                   >
                     😃
                   </button>
                   {showEmojiPicker && (
-                    <div className="absolute z-50 bottom-full mb-2 left-0 bg-[#131D31] border border-[rgba(148,171,255,0.22)] rounded-lg p-2 grid grid-cols-5 gap-1.5 shadow-2xl">
+                    <div className="absolute z-50 bottom-full mb-2 left-0 bg-ink-panel border border-line rounded-xl p-2 grid grid-cols-5 gap-1.5 shadow-2xl">
                       {['🚀', '🔥', '💡', '👏', '👇', '📝', '📈', '🎯', '🤝', '🤖', '💻', '🌟', '✅', '👀', '📌'].map((emoji) => (
                         <button
                           key={emoji}
@@ -795,7 +797,7 @@ function EditorPageInner() {
                             insertAtCursor(emoji);
                             setShowEmojiPicker(false);
                           }}
-                          className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#1E3A8A]/40 text-base transition"
+                          className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised text-base transition cursor-pointer"
                         >
                           {emoji}
                         </button>
@@ -807,19 +809,19 @@ function EditorPageInner() {
                 {/* Clear formatting */}
                 <button
                   onClick={handleClearFormatting}
-                  className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#1E3A8A]/30 text-xs transition"
+                  className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised border border-transparent hover:border-line text-xs transition cursor-pointer"
                   title="Clear formatting"
                 >
                   🧹
                 </button>
 
-                <div className="w-[1px] h-5 bg-[rgba(148,171,255,0.10)] mx-1" />
+                <div className="w-[1px] h-5 bg-line-strong mx-1" />
 
                 {/* Undo */}
                 <button
                   onClick={handleUndo}
                   disabled={historyIndex <= 0}
-                  className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#1E3A8A]/30 text-xs transition disabled:opacity-30 disabled:hover:bg-transparent"
+                  className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised border border-transparent hover:border-line text-xs transition disabled:opacity-20 disabled:hover:bg-transparent cursor-pointer disabled:cursor-not-allowed"
                   title="Undo"
                 >
                   ↩
@@ -828,18 +830,18 @@ function EditorPageInner() {
                 <button
                   onClick={handleRedo}
                   disabled={historyIndex >= history.length - 1}
-                  className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#1E3A8A]/30 text-xs transition disabled:opacity-30 disabled:hover:bg-transparent"
+                  className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised border border-transparent hover:border-line text-xs transition disabled:opacity-20 disabled:hover:bg-transparent cursor-pointer disabled:cursor-not-allowed"
                   title="Redo"
                 >
                   ↪
                 </button>
 
-                <div className="w-[1px] h-5 bg-[rgba(148,171,255,0.10)] mx-1" />
+                <div className="w-[1px] h-5 bg-line-strong mx-1" />
 
                 {/* Bullet list */}
                 <button
                   onClick={() => formatList('bullet')}
-                  className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#1E3A8A]/30 text-xs transition"
+                  className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised border border-transparent hover:border-line text-xs transition cursor-pointer"
                   title="Bullet list"
                 >
                   •⦙
@@ -847,18 +849,18 @@ function EditorPageInner() {
                 {/* Numbered list */}
                 <button
                   onClick={() => formatList('number')}
-                  className="w-8 h-8 flex items-center justify-center rounded hover:bg-[#1E3A8A]/30 text-xs transition"
+                  className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised border border-transparent hover:border-line text-xs transition cursor-pointer"
                   title="Numbered list"
                 >
                   1.⦙
                 </button>
 
-                <div className="w-[1px] h-5 bg-[rgba(148,171,255,0.10)] mx-1" />
+                <div className="w-[1px] h-5 bg-line-strong mx-1" />
 
                 {/* Spacer */}
                 <button
                   onClick={() => insertAtCursor(LINE_SPACER)}
-                  className="px-2 h-8 flex items-center justify-center rounded hover:bg-[#1E3A8A]/30 text-[10px] font-mono transition text-[#93A5C4]"
+                  className="px-2.5 h-8 flex items-center justify-center rounded-lg hover:bg-ink-raised border border-transparent hover:border-line text-[10px] font-mono transition text-paper-dim cursor-pointer"
                   title="Insert invisible line spacer (Braille blank)"
                 >
                   [Spacer]
@@ -872,15 +874,15 @@ function EditorPageInner() {
                   value={text}
                   onChange={(e) => handleTextChange(e.target.value)}
                   placeholder="Write your LinkedIn post here... Select text or double-click words to apply styles."
-                  className="bg-transparent border-none outline-none resize-y min-h-[350px] w-full text-base font-sans text-[#E8EDF7] placeholder-[#93A5C4]/40"
+                  className="bg-transparent border-none outline-none resize-y min-h-[350px] w-full text-base font-sans text-paper placeholder-paper-faint"
                 />
                 
                 {/* Unicode Accessibility Warning */}
                 {styledRatio(text) > 0.3 && !isWarningDismissed && (
-                  <div className="bg-[#FBBF24]/10 border border-[#FBBF24]/30 rounded-lg p-3 flex justify-between items-start text-xs text-[#FBBF24] mt-2 mb-2">
-                    <div className="flex-1">
+                  <div className="bg-amber/10 border border-amber/30 rounded-lg p-3 flex justify-between items-start text-xs text-amber mt-2 mb-2">
+                    <div className="flex-1 leading-relaxed">
                       <span>Heavy Unicode styling — screen readers can&apos;t read these characters and LinkedIn search can&apos;t index them. </span>
-                      <Link href="/blog/how-linkedin-works-2026#why-sounds-like-ai-is-a-survival-problem-not-a-style-note" target="_blank" className="underline hover:text-[#E8EDF7] font-semibold">Why this works &rarr;</Link>
+                      <Link href="/blog/how-linkedin-works-2026#why-sounds-like-ai-is-a-survival-problem-not-a-style-note" target="_blank" className="underline hover:text-paper font-semibold">Why this works &rarr;</Link>
                     </div>
                     <button 
                       onClick={() => {
@@ -889,7 +891,7 @@ function EditorPageInner() {
                           localStorage.setItem(`warning-dismissed-${postId}`, 'true');
                         }
                       }}
-                      className="text-[#FBBF24] hover:text-[#E8EDF7] ml-2 font-mono font-bold text-sm leading-none focus:outline-none"
+                      className="text-amber hover:text-paper ml-2 font-mono font-bold text-sm leading-none focus:outline-none cursor-pointer"
                     >
                       ×
                     </button>
@@ -897,9 +899,9 @@ function EditorPageInner() {
                 )}
 
                 {/* Character Counter */}
-                <div className="flex justify-between items-center border-t border-[rgba(148,171,255,0.10)] pt-2 text-[10px] font-mono text-[#93A5C4]">
+                <div className="flex justify-between items-center border-t border-line pt-2 text-[10px] font-mono text-paper-dim">
                   <span>Unicode code points</span>
-                  <span className={charCount > 3000 ? 'text-[#F87171] font-bold' : ''}>
+                  <span className={charCount > 3000 ? 'text-red font-bold' : ''}>
                     {charCount.toLocaleString()} / 3,000
                   </span>
                 </div>
@@ -907,13 +909,16 @@ function EditorPageInner() {
             </div>
 
             {/* Optional First Comment Section */}
-            <div className="bg-[#0D1524] border border-[rgba(148,171,255,0.10)] rounded-lg p-4 flex flex-col gap-2">
-              <label className="text-sm font-semibold text-[#93A5C4]">First Comment (Auto-Publishes after post)</label>
+            <div className="bg-ink-panel border border-line rounded-xl p-4 flex flex-col gap-1.5">
+              <label className="text-sm font-semibold text-paper">First Comment (Optional)</label>
+              <div className="text-xs text-paper-faint leading-relaxed mb-1">
+                Optional. Drop your link or a follow-up here — you&apos;ll post it manually right after, to protect the post&apos;s reach.
+              </div>
               <textarea
                 value={firstComment}
                 onChange={(e) => handleCommentChange(e.target.value)}
-                placeholder="Add an optional first comment (e.g. link to your site)..."
-                className="bg-[#131D31] border border-[rgba(148,171,255,0.10)] focus:border-[rgba(148,171,255,0.22)] outline-none rounded-lg p-3 text-sm resize-none h-20 text-[#E8EDF7] placeholder-[#93A5C4]/40"
+                placeholder="e.g. The repo + write-up are here: ..."
+                className="bg-ink border border-line focus:border-line-strong outline-none rounded-lg p-3 text-sm resize-none h-20 text-paper placeholder-paper-faint"
               />
             </div>
 
@@ -921,19 +926,19 @@ function EditorPageInner() {
             <div className="grid grid-cols-3 gap-4">
               <button
                 onClick={handleCopyText}
-                className="px-4 py-2.5 bg-[#131D31] hover:bg-[#1E3A8A]/30 border border-[rgba(148,171,255,0.10)] hover:border-[rgba(148,171,255,0.22)] text-xs font-semibold rounded-lg transition text-[#E8EDF7]"
+                className="px-4 py-2.5 bg-ink hover:bg-ink-raised border border-line hover:border-line-strong text-xs font-semibold rounded-lg transition text-paper cursor-pointer"
               >
                 {copied ? 'Copied!' : 'Copy text'}
               </button>
               <button
                 onClick={handleSchedule}
-                className="px-4 py-2.5 bg-[#FBBF24]/10 hover:bg-[#FBBF24]/20 border border-[#FBBF24]/30 text-xs font-semibold rounded-lg transition text-[#FBBF24]"
+                className="px-4 py-2.5 bg-amber/10 hover:bg-amber/20 border border-amber text-xs font-semibold rounded-lg transition text-amber cursor-pointer"
               >
                 Schedule
               </button>
               <button
                 onClick={handlePostNow}
-                className="px-4 py-2.5 bg-gradient-to-r from-[#1E40AF] to-[#3B82F6] hover:from-[#2563EB] hover:to-[#4D8DFF] text-xs font-bold rounded-lg transition text-white"
+                className="px-4 py-2.5 bg-gradient-to-r from-blue-deep to-blue hover:opacity-95 text-xs font-bold rounded-lg transition text-white cursor-pointer shadow-md shadow-blue-deep/20"
               >
                 Post now
               </button>
@@ -949,38 +954,38 @@ function EditorPageInner() {
 
       {/* Floating Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-6 left-1/2 transform -translate-x-1/2 bg-[#131D31] border border-[rgba(148,171,255,0.22)] px-4 py-2.5 rounded-lg shadow-2xl text-xs font-mono text-[#E8EDF7] z-50 animate-in fade-in slide-in-from-bottom-4 duration-200">
+        <div className="fixed bottom-6 left-1/2 transform -translate-x-1/2 bg-ink-panel border border-line px-4 py-2.5 rounded-lg shadow-2xl text-xs font-mono text-paper z-50">
           {toastMessage}
         </div>
       )}
 
       {/* Schedule Confirmation Modal */}
       {isScheduleModalOpen && (
-        <div className="fixed inset-0 z-50 bg-[#070B14]/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-[#0D1524] border border-[rgba(148,171,255,0.15)] rounded-2xl w-full max-w-lg shadow-2xl animate-in fade-in zoom-in duration-200 text-[#E8EDF7] p-6 flex flex-col gap-5">
-            <div className="flex flex-col gap-1 border-b border-[rgba(148,171,255,0.08)] pb-4">
-              <h2 className="text-lg font-bold text-[#E8EDF7]">Schedule Publication</h2>
-              <p className="text-xs text-[#93A5C4]">Choose a recommended slot or specify your own time.</p>
+        <div className="fixed inset-0 z-50 bg-ink/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-ink-panel border border-line rounded-2xl w-full max-w-lg shadow-2xl text-paper p-6 flex flex-col gap-5">
+            <div className="flex flex-col gap-1 border-b border-line pb-4">
+              <h2 className="text-lg font-bold text-paper">Schedule Publication</h2>
+              <p className="text-xs text-paper-dim">Choose a recommended slot or specify your own time.</p>
             </div>
 
             {scheduleWarning && (
-              <div className="bg-[#FBBF24]/10 border border-[#FBBF24]/30 rounded-xl p-4 flex flex-col gap-2">
-                <span className="text-xs font-bold text-[#FBBF24]">⚠️ Connection Expiry Warning</span>
-                <p className="text-xs text-[#E8EDF7]/90 leading-relaxed">{scheduleWarning}</p>
+              <div className="bg-amber/10 border border-amber/30 rounded-xl p-4 flex flex-col gap-2">
+                <span className="text-xs font-bold text-amber">⚠️ Connection Expiry Warning</span>
+                <p className="text-xs text-paper leading-relaxed">{scheduleWarning}</p>
               </div>
             )}
 
             {!scheduleWarning && bestTimeSuggestions && (
               <>
                 {/* Honest disclaimer notice */}
-                <div className="bg-[#131D31] border border-[rgba(148,171,255,0.08)] rounded-xl p-3 text-[11px] text-[#93A5C4] leading-relaxed">
+                <div className="bg-ink border border-line rounded-xl p-3 text-[11px] text-paper-dim leading-relaxed font-mono">
                   💡 Timing suggestions offer a modest edge (~10-20% boost in odds) by publishing when your audience is active, but they are never a guarantee. A strong post at an average time always beats a weak post at the perfect time.
                 </div>
 
                 {/* Audience Target Timezone Info */}
-                <div className="text-xs font-semibold text-[#E8EDF7] flex justify-between items-center bg-[#131D31]/40 px-3 py-2 rounded-lg border border-[rgba(148,171,255,0.04)]">
+                <div className="text-xs font-semibold text-paper flex justify-between items-center bg-ink px-3 py-2 rounded-lg border border-line">
                   <span>Audience Target:</span>
-                  <span className="font-mono text-[#4D8DFF]">
+                  <span className="font-mono text-blue">
                     {bestTimeSuggestions.isFallback
                       ? `Local Session Timezone (Coarse Fallback — ${bestTimeSuggestions.targetTz})`
                       : `${geography} (${bestTimeSuggestions.targetTz})`}
@@ -989,14 +994,14 @@ function EditorPageInner() {
 
                 {/* Frequency Advisory Warning banner */}
                 {frequencyWarning && (
-                  <div className="bg-[#FBBF24]/10 border border-[#FBBF24]/30 rounded-xl p-3.5 text-xs text-[#FBBF24] leading-relaxed animate-in fade-in slide-in-from-top-1 duration-200">
+                  <div className="bg-amber/10 border border-amber/30 rounded-xl p-3.5 text-xs text-amber leading-relaxed font-mono">
                     {frequencyWarning}
                   </div>
                 )}
 
                 {/* Heuristic suggestion chips */}
                 <div className="flex flex-col gap-2.5">
-                  <span className="text-xs font-bold text-[#93A5C4] uppercase tracking-wider">Primary Recommendations</span>
+                  <span className="text-xs font-bold text-paper-dim uppercase tracking-wider font-mono">Primary Recommendations</span>
                   <div className="flex flex-col gap-2">
                     {bestTimeSuggestions.primary.map((sug, idx) => {
                       const localStr = new Date(sug.datetime).toLocaleString([], {
@@ -1021,12 +1026,12 @@ function EditorPageInner() {
                           }}
                           className={`w-full text-left border rounded-xl p-3 flex flex-col gap-0.5 transition-all text-xs cursor-pointer group ${
                             scheduleDate === localVal
-                              ? 'bg-[#1E3A8A]/30 border-[#4D8DFF] text-white'
-                              : 'bg-[#131D31] hover:bg-[#1E3A8A]/20 border-[rgba(148,171,255,0.10)] hover:border-[rgba(148,171,255,0.22)]'
+                              ? 'bg-blue/10 border-blue text-paper'
+                              : 'bg-ink hover:bg-ink-raised border-line'
                           }`}
                         >
-                          <span className="font-bold text-[#4D8DFF] group-hover:text-white">{localStr}</span>
-                          <span className="text-[10px] text-[#93A5C4]/70 group-hover:text-[#93A5C4]">{sug.reason}</span>
+                          <span className="font-bold text-blue group-hover:text-paper font-mono">{localStr}</span>
+                          <span className="text-[10px] text-paper-dim group-hover:text-paper font-mono">{sug.reason}</span>
                         </button>
                       );
                     })}
@@ -1035,7 +1040,7 @@ function EditorPageInner() {
 
                 {/* A/B Alternative suggestion chip */}
                 <div className="flex flex-col gap-2">
-                  <span className="text-xs font-bold text-[#93A5C4] uppercase tracking-wider">A/B Alternative Slot</span>
+                  <span className="text-xs font-bold text-paper-dim uppercase tracking-wider font-mono">A/B Alternative Slot</span>
                   {(() => {
                     const sug = bestTimeSuggestions.alternative;
                     const localStr = new Date(sug.datetime).toLocaleString([], {
@@ -1059,12 +1064,12 @@ function EditorPageInner() {
                         }}
                         className={`w-full text-left border rounded-xl p-3 flex flex-col gap-0.5 transition-all text-xs cursor-pointer group ${
                           scheduleDate === localVal
-                            ? 'bg-[#1E3A8A]/30 border-[#4D8DFF] text-white'
-                            : 'bg-[#131D31] hover:bg-[#1E3A8A]/20 border-[rgba(148,171,255,0.10)] hover:border-[rgba(148,171,255,0.22)]'
+                            ? 'bg-blue/10 border-blue text-paper'
+                            : 'bg-ink hover:bg-ink-raised border-line'
                         }`}
                       >
-                        <span className="font-bold text-[#FBBF24] group-hover:text-white">{localStr}</span>
-                        <span className="text-[10px] text-[#93A5C4]/70 group-hover:text-[#93A5C4]">{sug.reason}</span>
+                        <span className="font-bold text-amber group-hover:text-paper font-mono">{localStr}</span>
+                        <span className="text-[10px] text-paper-dim group-hover:text-paper font-mono">{sug.reason}</span>
                       </button>
                     );
                   })()}
@@ -1072,7 +1077,7 @@ function EditorPageInner() {
 
                 {/* Custom Picker */}
                 <div className="flex flex-col gap-2">
-                  <span className="text-xs font-bold text-[#93A5C4] uppercase tracking-wider">Or Choose Custom Time</span>
+                  <span className="text-xs font-bold text-paper-dim uppercase tracking-wider font-mono">Or Choose Custom Time</span>
                   <input
                     type="datetime-local"
                     value={scheduleDate}
@@ -1081,14 +1086,14 @@ function EditorPageInner() {
                       setScheduleDate(val);
                       checkFrequencyRules(val, scheduledPosts);
                     }}
-                    className="w-full bg-[#131D31] border border-[rgba(148,171,255,0.10)] focus:border-[rgba(148,171,255,0.22)] rounded-xl p-3 text-sm text-[#E8EDF7] outline-none"
+                    className="w-full bg-ink border border-line rounded-xl p-3 text-sm text-paper outline-none hover:border-line-strong focus:border-blue"
                   />
                 </div>
               </>
             )}
 
             {/* Footer Buttons */}
-            <div className="flex justify-end gap-3 border-t border-[rgba(148,171,255,0.08)] pt-4 mt-2">
+            <div className="flex justify-end gap-3 border-t border-line pt-4 mt-2">
               {scheduleWarning ? (
                 <button
                   type="button"
@@ -1096,7 +1101,7 @@ function EditorPageInner() {
                     setIsScheduleModalOpen(false);
                     router.push('/app');
                   }}
-                  className="px-6 py-2.5 bg-gradient-to-r from-[#1E40AF] to-[#3B82F6] hover:from-[#2563EB] hover:to-[#4D8DFF] rounded-lg text-xs font-bold text-white shadow-md transition cursor-pointer"
+                  className="px-6 py-2.5 bg-gradient-to-r from-blue-deep to-blue text-white rounded-lg text-xs font-bold shadow-md transition cursor-pointer"
                 >
                   Got it, view scheduled posts
                 </button>
@@ -1106,7 +1111,7 @@ function EditorPageInner() {
                     type="button"
                     onClick={() => setIsScheduleModalOpen(false)}
                     disabled={isScheduling}
-                    className="px-4 py-2 bg-[#131D31] hover:bg-[#131D31]/70 rounded-lg text-xs text-[#93A5C4] font-semibold border border-[rgba(148,171,255,0.10)] cursor-pointer"
+                    className="px-4 py-2 bg-ink hover:bg-ink-raised rounded-lg text-xs text-paper-dim font-semibold border border-line cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -1114,7 +1119,7 @@ function EditorPageInner() {
                     type="button"
                     onClick={handleConfirmSchedule}
                     disabled={isScheduling}
-                    className="px-6 py-2.5 bg-gradient-to-r from-[#FBBF24]/80 to-[#D97706] hover:from-[#FBBF24] hover:to-[#F59E0B] text-[#070B14] rounded-lg text-xs font-bold shadow-md transition cursor-pointer disabled:opacity-50"
+                    className="px-6 py-2.5 bg-gradient-to-r from-blue-deep to-blue hover:opacity-95 text-white rounded-lg text-xs font-bold shadow-md transition cursor-pointer disabled:opacity-50"
                   >
                     {isScheduling ? 'Scheduling...' : 'Confirm Schedule'}
                   </button>
@@ -1127,17 +1132,17 @@ function EditorPageInner() {
 
       {/* Publish Confirmation Modal */}
       {isPublishModalOpen && (
-        <div className="fixed inset-0 z-50 bg-[#070B14]/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-[#0D1524] border border-[rgba(148,171,255,0.15)] rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto flex flex-col shadow-2xl animate-in fade-in zoom-in duration-200 text-[#E8EDF7]">
+        <div className="fixed inset-0 z-50 bg-ink/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-ink-panel border border-line rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto flex flex-col shadow-2xl text-paper">
             {/* Modal Header */}
-            <div className="flex justify-between items-center border-b border-[rgba(148,171,255,0.10)] p-5">
-              <h2 className="text-lg font-bold tracking-tight text-[#E8EDF7]">
+            <div className="flex justify-between items-center border-b border-line p-5">
+              <h2 className="text-lg font-bold tracking-tight text-paper">
                 Publish to LinkedIn
               </h2>
               {publishStatus !== 'publishing' && (
                 <button
                   onClick={() => setIsPublishModalOpen(false)}
-                  className="text-[#93A5C4] hover:text-[#E8EDF7] transition-all font-bold text-lg cursor-pointer"
+                  className="text-paper-dim hover:text-paper transition-all font-bold text-lg cursor-pointer"
                 >
                   ✕
                 </button>
@@ -1149,20 +1154,20 @@ function EditorPageInner() {
               {publishStatus === 'idle' && (
                 <>
                   <div className="flex flex-col gap-2">
-                    <span className="text-xs font-semibold text-[#93A5C4] uppercase tracking-wider">
+                    <span className="text-xs font-semibold text-paper-dim uppercase tracking-wider font-mono">
                       Previewing post
                     </span>
-                    <div className="border border-[rgba(148,171,255,0.10)] rounded-xl overflow-hidden pointer-events-none scale-95 origin-top mb-[-1.5rem]">
+                    <div className="border border-line rounded-xl overflow-hidden pointer-events-none scale-95 origin-top mb-[-1.5rem]">
                       <Preview text={text} userName={userInfo.name} avatarUrl={userInfo.image} />
                     </div>
                   </div>
 
                   {firstComment && (
-                    <div className="bg-[#131D31]/40 border border-[rgba(148,171,255,0.08)] rounded-lg p-3.5 flex flex-col gap-1.5 mt-2">
-                      <span className="text-xs font-semibold text-[#93A5C4] uppercase tracking-wider flex items-center gap-1.5">
+                    <div className="bg-ink/40 border border-line rounded-lg p-3.5 flex flex-col gap-1.5 mt-2">
+                      <span className="text-xs font-semibold text-blue uppercase tracking-wider flex items-center gap-1.5 font-mono">
                         💬 Auto-Comment Enabled
                       </span>
-                      <p className="text-sm text-[#E8EDF7] font-mono break-all line-clamp-2">
+                      <p className="text-sm text-paper font-mono break-all line-clamp-2">
                         {firstComment}
                       </p>
                     </div>
@@ -1172,10 +1177,10 @@ function EditorPageInner() {
 
               {publishStatus === 'publishing' && (
                 <div className="flex flex-col items-center justify-center gap-4 py-12">
-                  <div className="w-12 h-12 border-4 border-[#3B82F6] border-t-transparent rounded-full animate-spin" />
+                  <div className="w-12 h-12 border-4 border-blue border-t-transparent rounded-full animate-spin" />
                   <div className="flex flex-col items-center gap-1.5 text-center">
-                    <h3 className="font-semibold text-[#E8EDF7]">Publishing now...</h3>
-                    <p className="text-xs text-[#93A5C4]">
+                    <h3 className="font-semibold text-paper">Publishing now...</h3>
+                    <p className="text-xs text-paper-dim">
                       Sending your post to LinkedIn. This may take a few seconds.
                     </p>
                   </div>
@@ -1184,12 +1189,12 @@ function EditorPageInner() {
 
               {publishStatus === 'success' && (
                 <div className="flex flex-col gap-6 items-center py-6 text-center">
-                  <div className="w-16 h-16 bg-[#10B981]/10 text-[#10B981] rounded-full flex items-center justify-center text-3xl font-bold border border-[#10B981]/20">
+                  <div className="w-16 h-16 bg-green/10 text-green rounded-full flex items-center justify-center text-3xl font-bold border border-green/20">
                     ✓
                   </div>
                   <div className="flex flex-col gap-1.5">
-                    <h3 className="text-lg font-bold text-[#E8EDF7]">Successfully Published!</h3>
-                    <p className="text-sm text-[#93A5C4]">
+                    <h3 className="text-lg font-bold text-paper">Successfully Published!</h3>
+                    <p className="text-sm text-paper-dim">
                       Your post is now live on LinkedIn.
                     </p>
                   </div>
@@ -1198,15 +1203,15 @@ function EditorPageInner() {
                     href={`https://www.linkedin.com/feed/update/${publishUrn}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="px-6 py-2.5 bg-gradient-to-r from-[#10B981] to-[#059669] hover:from-[#34D399] hover:to-[#10B981] rounded-lg text-sm font-bold text-white shadow-md hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center gap-2"
+                    className="px-6 py-2.5 bg-gradient-to-r from-blue-deep to-blue hover:opacity-95 rounded-lg text-sm font-bold text-white shadow-md transition-all flex items-center gap-2"
                   >
                     🚀 View Post on LinkedIn ↗
                   </a>
 
                   {/* First 90 Minutes Playbook Nudge Card */}
-                  <div className="w-full bg-[#131D31] border border-[rgba(148,171,255,0.12)] rounded-xl p-5 text-left flex flex-col gap-3">
-                    <span className="text-xs font-bold text-[#4D8DFF] uppercase tracking-wider">🎯 The First-90-Minutes Playbook (Golden Window)</span>
-                    <div className="text-[11px] text-[#93A5C4] leading-relaxed flex flex-col gap-2">
+                  <div className="w-full bg-ink border border-line rounded-xl p-5 text-left flex flex-col gap-3">
+                    <span className="text-xs font-bold text-blue uppercase tracking-wider font-mono">🎯 The First-90-Minutes Playbook (Golden Window)</span>
+                    <div className="text-[11px] text-paper-dim leading-relaxed flex flex-col gap-2 font-mono">
                       <p>
                         ⏱️ <strong>Stay Active for ~90 min:</strong> Reply to every comment with a question. Early reply velocity can drive ~30% more lifetime reach.
                       </p>
@@ -1223,12 +1228,12 @@ function EditorPageInner() {
                   </div>
 
                   {publishCommentFailed && (
-                    <div className="w-full bg-[#EF4444]/10 border border-[#EF4444]/20 rounded-xl p-4 flex flex-col gap-3 text-left">
+                    <div className="w-full bg-red/10 border border-red/20 rounded-xl p-4 flex flex-col gap-3 text-left">
                       <div className="flex flex-col gap-1">
-                        <span className="text-sm font-semibold text-[#F87171]">
+                        <span className="text-sm font-semibold text-red font-mono">
                           ⚠️ Auto-Comment Failed
                         </span>
-                        <p className="text-xs text-[#93A5C4]">
+                        <p className="text-xs text-paper-dim">
                           The post succeeded but we couldn&apos;t automatically publish the first comment. Copy it below to paste it manually.
                         </p>
                       </div>
@@ -1236,14 +1241,14 @@ function EditorPageInner() {
                         <textarea
                           readOnly
                           value={firstComment}
-                          className="w-full bg-[#131D31] border border-[rgba(148,171,255,0.10)] rounded-lg p-2.5 text-xs text-[#E8EDF7] font-mono h-16 resize-none"
+                          className="w-full bg-ink border border-line rounded-lg p-2.5 text-xs text-paper font-mono h-16 resize-none"
                         />
                         <button
                           onClick={async () => {
                             await navigator.clipboard.writeText(firstComment);
                             showToast('Comment copied to clipboard!');
                           }}
-                          className="absolute right-2.5 bottom-2.5 px-3 py-1 bg-[#1E3A8A]/40 text-[#4D8DFF] hover:bg-[#1E3A8A]/70 text-[10px] font-bold rounded border border-[#4D8DFF]/20 transition cursor-pointer"
+                          className="absolute right-2.5 bottom-2.5 px-3 py-1 bg-blue/10 text-blue hover:bg-blue/20 text-[10px] font-bold rounded border border-blue/20 transition cursor-pointer"
                         >
                           Copy Comment
                         </button>
@@ -1255,13 +1260,13 @@ function EditorPageInner() {
 
               {publishStatus === 'failed' && publishError && (
                 <div className="flex flex-col gap-5 py-4 text-left">
-                  <div className="flex items-center gap-4 border-b border-[rgba(148,171,255,0.08)] pb-4">
-                    <div className="w-12 h-12 bg-[#EF4444]/10 text-[#EF4444] rounded-full flex items-center justify-center text-xl font-bold border border-[#EF4444]/20 flex-shrink-0">
+                  <div className="flex items-center gap-4 border-b border-line pb-4">
+                    <div className="w-12 h-12 bg-red/10 text-red rounded-full flex items-center justify-center text-xl font-bold border border-red/20 flex-shrink-0">
                       ✕
                     </div>
                     <div className="flex flex-col gap-0.5">
-                      <h3 className="font-bold text-[#E8EDF7]">Publishing Failed</h3>
-                      <p className="text-xs text-[#F87171]">
+                      <h3 className="font-bold text-paper">Publishing Failed</h3>
+                      <p className="text-xs text-red font-mono">
                         {publishError.reason === 'auth'
                           ? 'Authentication required. Please reconnect your account.'
                           : publishError.reason === 'rate_limited'
@@ -1274,13 +1279,13 @@ function EditorPageInner() {
                   </div>
 
                   {publishError.reason === 'auth' && (
-                    <div className="bg-[#EF4444]/5 border border-[#EF4444]/10 rounded-xl p-4 flex flex-col gap-3">
-                      <p className="text-xs text-[#93A5C4]">
+                    <div className="bg-red/5 border border-red/10 rounded-xl p-4 flex flex-col gap-3">
+                      <p className="text-xs text-paper-dim">
                         Your LinkedIn connection is invalid, expired, or doesn&apos;t have permissions (w_member_social). Reconnecting will trigger the login flow. Your draft will be saved.
                       </p>
                       <button
                         onClick={handleReconnect}
-                        className="px-4 py-2.5 bg-[#2563EB] hover:bg-[#3B82F6] rounded-lg text-xs font-bold text-white shadow-md transition-all self-start hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+                        className="px-4 py-2.5 bg-blue hover:opacity-90 rounded-lg text-xs font-bold text-white shadow-md transition-all self-start cursor-pointer"
                       >
                         Reconnect LinkedIn
                       </button>
@@ -1288,8 +1293,8 @@ function EditorPageInner() {
                   )}
 
                   {publishError.detail && (
-                    <details className="w-full bg-[#131D31] border border-[rgba(148,171,255,0.10)] rounded-lg p-3 text-xs font-mono text-[#93A5C4]">
-                      <summary className="cursor-pointer font-semibold select-none hover:text-[#E8EDF7]">
+                    <details className="w-full bg-ink border border-line rounded-lg p-3 text-xs font-mono text-paper-dim">
+                      <summary className="cursor-pointer font-semibold select-none hover:text-paper">
                         Expand Raw Error Details
                       </summary>
                       <pre className="mt-2 whitespace-pre-wrap max-h-40 overflow-y-auto text-[10px] leading-relaxed">
@@ -1302,18 +1307,18 @@ function EditorPageInner() {
             </div>
 
             {/* Modal Footer */}
-            <div className="border-t border-[rgba(148,171,255,0.10)] p-5 flex justify-end gap-3">
+            <div className="border-t border-line p-5 flex justify-end gap-3">
               {publishStatus === 'idle' && (
                 <>
                   <button
                     onClick={() => setIsPublishModalOpen(false)}
-                    className="px-4 py-2 bg-[#131D31] hover:bg-[#1E3A8A]/30 border border-[rgba(148,171,255,0.10)] hover:border-[rgba(148,171,255,0.22)] rounded-lg text-xs font-semibold text-[#E8EDF7] transition cursor-pointer"
+                    className="px-4 py-2 bg-ink hover:bg-ink-raised border border-line rounded-lg text-xs font-semibold text-paper transition cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     onClick={handleConfirmPublish}
-                    className="px-5 py-2 bg-gradient-to-r from-[#1E40AF] to-[#3B82F6] hover:from-[#2563EB] hover:to-[#4D8DFF] rounded-lg text-xs font-bold text-white shadow-md hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer"
+                    className="px-5 py-2 bg-gradient-to-r from-blue-deep to-blue hover:opacity-95 rounded-lg text-xs font-bold text-white shadow-md transition-all cursor-pointer"
                   >
                     Confirm & Publish
                   </button>
@@ -1323,7 +1328,7 @@ function EditorPageInner() {
               {publishStatus === 'success' && (
                 <button
                   onClick={() => setIsPublishModalOpen(false)}
-                  className="px-5 py-2 bg-[#131D31] hover:bg-[#1E3A8A]/30 border border-[rgba(148,171,255,0.10)] rounded-lg text-xs font-semibold text-[#E8EDF7] transition cursor-pointer"
+                  className="px-5 py-2 bg-ink hover:bg-ink-raised border border-line rounded-lg text-xs font-semibold text-paper transition cursor-pointer"
                 >
                   Close
                 </button>
@@ -1333,14 +1338,14 @@ function EditorPageInner() {
                 <>
                   <button
                     onClick={() => setIsPublishModalOpen(false)}
-                    className="px-4 py-2 bg-[#131D31] hover:bg-[#1E3A8A]/30 border border-[rgba(148,171,255,0.10)] hover:border-[rgba(148,171,255,0.22)] rounded-lg text-xs font-semibold text-[#E8EDF7] transition cursor-pointer"
+                    className="px-4 py-2 bg-ink hover:bg-ink-raised border border-line rounded-lg text-xs font-semibold text-paper transition cursor-pointer"
                   >
                     Dismiss
                   </button>
                   {publishError?.reason !== 'auth' && (
                     <button
                       onClick={handleConfirmPublish}
-                      className="px-5 py-2 bg-gradient-to-r from-[#1E40AF] to-[#3B82F6] hover:from-[#2563EB] hover:to-[#4D8DFF] rounded-lg text-xs font-bold text-white shadow-md transition-all cursor-pointer"
+                      className="px-5 py-2 bg-gradient-to-r from-blue-deep to-blue hover:opacity-95 rounded-lg text-xs font-bold text-white shadow-md transition-all cursor-pointer"
                     >
                       Retry
                     </button>
@@ -1359,7 +1364,7 @@ export default function EditorPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#070B14] flex items-center justify-center text-[#93A5C4]">
+        <div className="min-h-screen bg-ink flex items-center justify-center text-paper-dim">
           <div className="text-center font-mono">Loading draft...</div>
         </div>
       }

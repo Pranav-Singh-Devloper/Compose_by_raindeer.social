@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compose — animated</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Inter:wght@400;500;600&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0B0B0D;--ink-raised:#141417;--ink-panel:#0F0F12;
+    --paper:#ECE7DD;--paper-dim:#96938B;--paper-faint:#5A584F;
+    --blue:#5C93FF;--blue-deep:#2E6BFF;--red:#E5635B;
+    --line:rgba(236,231,221,0.11);--line-strong:rgba(236,231,221,0.2);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{background:var(--ink);color:var(--paper);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;line-height:1.65;overflow-x:hidden}
+  ::selection{background:var(--blue);color:#fff}
+  .wrap{max-width:1240px;margin:0 auto;padding:0 40px;position:relative;z-index:2}
+  .label{font-family:'Spline Sans Mono',monospace;font-size:.72rem;letter-spacing:.22em;text-transform:uppercase;color:var(--paper-dim)}
+  .label .dot{color:var(--blue)}
+
+  /* reveal utility (mimics ScrollReveal/AnimatedContent) */
+  .reveal{opacity:0;transform:translateY(28px);transition:opacity .9s cubic-bezier(.22,1,.36,1),transform .9s cubic-bezier(.22,1,.36,1)}
+  .reveal.in{opacity:1;transform:none}
+  .reveal.d1{transition-delay:.08s}.reveal.d2{transition-delay:.16s}.reveal.d3{transition-delay:.24s}
+
+  /* NAV */
+  nav{position:sticky;top:0;z-index:50;background:rgba(11,11,13,0.72);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+  .nav-inner{display:flex;align-items:center;justify-content:space-between;height:74px}
+  .brand{display:flex;align-items:center;gap:12px;font-family:'Fraunces',serif;font-weight:500;font-size:1.35rem;letter-spacing:-0.01em}
+  .brand-mark{width:30px;height:30px;border-radius:8px;background:linear-gradient(150deg,var(--blue),var(--blue-deep));display:flex;align-items:center;justify-content:center;font-family:'Fraunces',serif;font-weight:600;color:#fff;font-size:1rem;box-shadow:0 0 24px rgba(46,107,255,.35)}
+  .nav-links{display:flex;align-items:center;gap:34px}
+  .nav-links a{color:var(--paper-dim);text-decoration:none;font-size:.92rem;transition:color .2s}
+  .nav-links a:hover{color:var(--paper)}
+  .nav-cta{border:1px solid var(--line-strong);border-radius:100px;padding:9px 20px;color:var(--paper)!important;font-weight:500;transition:border-color .2s,background .2s}
+  .nav-cta:hover{border-color:var(--blue);background:rgba(92,147,255,.08)}
+
+  /* HERO + canvas bg */
+  .hero{padding:120px 0 80px;position:relative;overflow:hidden}
+  #node-canvas{position:absolute;inset:0;z-index:1;opacity:.9}
+  .hero .wrap{z-index:2}
+  .hero-eyebrow{margin-bottom:44px;opacity:0;animation:fadeUp .7s .1s forwards}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+  .hook{font-family:'Fraunces',serif;font-optical-sizing:auto;font-weight:400;font-size:clamp(3.4rem,8.2vw,7.2rem);line-height:.98;letter-spacing:-0.025em;max-width:15ch}
+  .hook .word{display:inline-block;opacity:0;filter:blur(12px);transform:translateY(18px);animation:blurIn .8s forwards}
+  @keyframes blurIn{to{opacity:1;filter:blur(0);transform:none}}
+  .hook em{font-style:italic;color:var(--blue)}
+  .hook .scramble{font-style:italic;color:var(--blue)}
+
+  .fold{display:flex;align-items:center;gap:20px;margin:46px 0 30px;max-width:760px;opacity:0;animation:fadeUp .7s 1.1s forwards}
+  .fold .rule{height:1px;background:linear-gradient(90deg,var(--line-strong),transparent);flex:1}
+  .fold .seemore{font-family:'Spline Sans Mono',monospace;font-size:.8rem;letter-spacing:.05em;color:var(--paper-faint);white-space:nowrap}
+  .fold .seemore .tri{color:var(--blue);display:inline-block;animation:nudge 1.8s ease-in-out infinite}
+  @keyframes nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(3px)}}
+
+  .hero-expanded{max-width:620px;font-size:1.24rem;line-height:1.62;opacity:0;animation:fadeUp .8s 1.35s forwards}
+  .hero-expanded .dim{color:var(--paper-dim)}
+  .hero-actions{display:flex;align-items:center;gap:16px;margin-top:44px;flex-wrap:wrap;opacity:0;animation:fadeUp .8s 1.55s forwards}
+  .btn{font-family:'Inter',sans-serif;font-size:.98rem;font-weight:500;text-decoration:none;border-radius:10px;padding:14px 26px;display:inline-flex;align-items:center;gap:9px;transition:all .2s;position:relative;overflow:hidden}
+  .btn-primary{background:var(--paper);color:var(--ink)}
+  .btn-primary::after{content:"";position:absolute;top:0;left:-120%;width:60%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);transform:skewX(-20deg);animation:shine 3.5s ease-in-out infinite}
+  @keyframes shine{0%,60%{left:-120%}80%,100%{left:160%}}
+  .btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(236,231,221,.15)}
+  .btn-ghost{color:var(--paper);border:1px solid var(--line-strong)}
+  .btn-ghost:hover{border-color:var(--blue);color:var(--blue)}
+  .hero-fine{font-family:'Spline Sans Mono',monospace;font-size:.76rem;letter-spacing:.08em;color:var(--paper-faint);margin-top:26px;opacity:0;animation:fadeUp .8s 1.7s forwards}
+  .hero-fine b{color:var(--paper-dim);font-weight:400}
+
+  .divider{height:1px;background:var(--line);max-width:1240px;margin:0 auto}
+  .sec-head{margin-bottom:56px}
+  .sec-title{font-family:'Fraunces',serif;font-weight:400;font-size:clamp(2.1rem,4.4vw,3.4rem);line-height:1.04;letter-spacing:-0.02em;max-width:18ch;margin-top:20px}
+  .sec-title em{font-style:italic;color:var(--blue)}
+
+  /* EXHIBIT */
+  .exhibit{padding:110px 0;position:relative;overflow:hidden}
+  #grid-canvas{position:absolute;inset:0;z-index:0;opacity:.5}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+  .post{border-radius:16px;padding:34px;position:relative;font-size:1.02rem;line-height:1.72;transition:transform .35s cubic-bezier(.22,1,.36,1),box-shadow .35s}
+  .post .tag{font-family:'Spline Sans Mono',monospace;font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;display:inline-flex;align-items:center;gap:8px;margin-bottom:22px}
+  .post .tag::before{content:"";width:7px;height:7px;border-radius:50%}
+  .post.ai{background:var(--ink-panel);border:1px solid var(--line);color:var(--paper-dim)}
+  .post.ai:hover{transform:translateY(-4px)}
+  .post.ai .tag{color:var(--red)}.post.ai .tag::before{background:var(--red)}
+  /* animated underline draw for flags */
+  .flag{color:var(--paper);position:relative;background-image:linear-gradient(var(--red),var(--red));background-repeat:no-repeat;background-position:0 100%;background-size:0% 2px;transition:background-size .5s ease}
+  .exhibit.in .flag{background-size:100% 2px}
+  .exhibit.in .flag.f1{transition-delay:.5s}.exhibit.in .flag.f2{transition-delay:.75s}.exhibit.in .flag.f3{transition-delay:1s}.exhibit.in .flag.f4{transition-delay:1.25s}.exhibit.in .flag.f5{transition-delay:1.5s}.exhibit.in .flag.f6{transition-delay:1.75s}.exhibit.in .flag.f7{transition-delay:2s}
+  .post.human{background:linear-gradient(165deg,rgba(46,107,255,.09),rgba(46,107,255,.02));border:1px solid rgba(92,147,255,.28);color:var(--paper);box-shadow:0 0 60px rgba(46,107,255,.06)}
+  .post.human:hover{transform:translateY(-4px);box-shadow:0 0 80px rgba(46,107,255,.14)}
+  .post.human .tag{color:var(--blue)}.post.human .tag::before{background:var(--blue)}
+  .post.human .lede{font-family:'Fraunces',serif;font-size:1.24rem;line-height:1.4;font-weight:400;margin-bottom:14px;letter-spacing:-0.01em}
+  .post.human .cta-line{color:var(--blue);margin-top:16px}
+  .exhibit-caption{font-family:'Spline Sans Mono',monospace;font-size:.82rem;color:var(--paper-faint);line-height:1.7;margin-top:30px;max-width:70ch}
+  .exhibit-caption b{color:var(--paper-dim);font-weight:400}
+
+  /* METHOD */
+  .method{padding:110px 0}
+  .steps{border-top:1px solid var(--line)}
+  .step{display:grid;grid-template-columns:90px 1fr;gap:40px;padding:40px 0;border-bottom:1px solid var(--line);align-items:baseline}
+  .step-no{font-family:'Spline Sans Mono',monospace;font-size:1rem;color:var(--blue);letter-spacing:.05em;padding-top:6px}
+  .step-body{display:grid;grid-template-columns:1fr 1.3fr;gap:40px;align-items:baseline}
+  .step-title{font-family:'Fraunces',serif;font-size:1.7rem;font-weight:400;line-height:1.1;letter-spacing:-0.01em}
+  .step-desc{color:var(--paper-dim);font-size:1.06rem;line-height:1.6}
+  .step-desc b{color:var(--paper);font-weight:500}
+  .count{color:var(--blue);font-weight:500}
+
+  /* TRUST */
+  .trust{padding:110px 0;position:relative;overflow:hidden}
+  .trust-grid{display:grid;grid-template-columns:1fr 1.05fr;gap:70px;align-items:start}
+  .trust-copy .body{color:var(--paper-dim);font-size:1.14rem;line-height:1.62;margin-top:22px;max-width:44ch}
+  .trust-copy .body b{color:var(--paper);font-weight:500}
+  .trust-links{margin-top:32px;display:flex;flex-direction:column;gap:14px}
+  .trust-links a{color:var(--blue);text-decoration:none;font-size:1rem;display:inline-flex;align-items:center;gap:9px;width:fit-content}
+  .trust-links a:hover{text-decoration:underline}
+  .trust-links .quiet{color:var(--paper-faint)}
+  .trust-links .quiet:hover{color:var(--paper-dim);text-decoration:none}
+  .schema{background:var(--ink-panel);border:1px solid var(--line);border-radius:14px;padding:30px 32px;font-family:'Spline Sans Mono',monospace;font-size:.9rem;line-height:2}
+  .schema .ln{opacity:0;transform:translateX(-8px);transition:opacity .4s,transform .4s}
+  .trust.in .schema .ln{opacity:1;transform:none}
+  .schema .cmt{color:var(--paper-faint)}
+  .schema .tbl{color:var(--paper)}
+  .schema .absent{color:var(--blue);display:block;margin-top:8px}
+  .schema-top{display:flex;gap:8px;margin-bottom:22px}
+  .schema-top span{width:11px;height:11px;border-radius:50%;background:var(--line-strong)}
+
+  /* FREE */
+  .free{padding:110px 0}
+  .free-inner{max-width:760px}
+  .free .body{color:var(--paper-dim);font-size:1.18rem;line-height:1.6;margin-top:24px}
+  .free .body b{color:var(--paper);font-weight:500}
+
+  footer{border-top:1px solid var(--line);padding:56px 0 44px;margin-top:40px}
+  .foot{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:30px}
+  .foot-brand{font-family:'Fraunces',serif;font-size:1.5rem;font-weight:500;letter-spacing:-0.01em}
+  .foot-tag{color:var(--paper-dim);font-size:.94rem;margin-top:8px;max-width:34ch;line-height:1.5}
+  .foot-links{display:flex;gap:28px}
+  .foot-links a{color:var(--paper-dim);text-decoration:none;font-size:.92rem}
+  .foot-links a:hover{color:var(--paper)}
+  .foot-colophon{font-family:'Spline Sans Mono',monospace;font-size:.72rem;letter-spacing:.1em;color:var(--paper-faint);margin-top:34px}
+
+  @media(max-width:860px){
+    .wrap{padding:0 24px}.cols{grid-template-columns:1fr;gap:20px}
+    .step{grid-template-columns:1fr;gap:16px;padding:32px 0}.step-no{padding-top:0}
+    .step-body{grid-template-columns:1fr;gap:14px}.trust-grid{grid-template-columns:1fr;gap:40px}
+    .nav-links{gap:20px}.hero{padding:80px 0 50px}
+  }
+  @media(prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+    .hook .word,.hero-eyebrow,.fold,.hero-expanded,.hero-actions,.hero-fine{opacity:1!important;filter:none!important;transform:none!important}
+    .reveal{opacity:1!important;transform:none!important}
+    .flag{background-size:100% 2px!important}
+    .schema .ln{opacity:1!important;transform:none!important}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap nav-inner">
+    <div class="brand"><span class="brand-mark">C</span>Compose</div>
+    <div class="nav-links">
+      <a href="#">Blog</a>
+      <a href="#trust">Security &amp; Trust</a>
+      <a href="#" class="nav-cta">Launch app</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <canvas id="node-canvas"></canvas>
+  <div class="wrap">
+    <div class="hero-eyebrow label"><span class="dot">◆</span> COMPOSE — A WRITING TOOL FOR LINKEDIN</div>
+    <h1 class="hook" id="hook">
+      <span class="word" style="animation-delay:.15s">Everyone</span>
+      <span class="word" style="animation-delay:.28s">can</span>
+      <span class="word" style="animation-delay:.41s">tell</span>
+      <span class="word" style="animation-delay:.54s"><em>it</em></span>
+      <span class="word" style="animation-delay:.67s"><span class="scramble" id="scramble">was AI.</span></span>
+    </h1>
+
+    <div class="fold">
+      <span class="seemore"><span class="tri">▸</span> …see more</span>
+      <span class="rule"></span>
+    </div>
+
+    <p class="hero-expanded">
+      So Compose doesn't write like AI. It writes like you had ten more minutes and a good editor —
+      <span class="dim">a real opinion, a specific only you know, sentences that don't all breathe the same length.</span>
+      Then it shows you the exact line where LinkedIn cuts you off.
+    </p>
+
+    <div class="hero-actions">
+      <a href="#" class="btn btn-primary">Launch the studio</a>
+      <a href="#trust" class="btn btn-ghost">Read the source →</a>
+    </div>
+    <div class="hero-fine"><b>FREE FOREVER</b> · BRING YOUR OWN KEY · OPEN SOURCE</div>
+  </div>
+</header>
+
+<div class="divider"></div>
+
+<section class="exhibit" id="exhibit">
+  <canvas id="grid-canvas"></canvas>
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="label reveal"><span class="dot">◆</span> EXHIBIT A — THE SAME POST, TWICE</div>
+      <h2 class="sec-title reveal d1">One of these got <em>scrolled past.</em></h2>
+    </div>
+    <div class="cols">
+      <div class="post ai reveal d1">
+        <div class="tag">Written by a generic AI</div>
+        <p>
+          <span class="flag f1">I'm thrilled to share</span> that I've been on an incredible journey.
+          <span class="flag f2">In today's fast-paced world</span>, success isn't just about working hard—<span class="flag f3">it's about working smart</span>.
+          Over the past year, I've had the opportunity to <span class="flag f4">delve</span> into the nuances of leadership.
+          I learned a lot. I grew a lot. I failed a lot.
+          At the end of the day, it's all about <span class="flag f5">leveraging</span> your strengths and <span class="flag f6">unlocking</span> your true potential.
+          <span class="flag f7">Thoughts?</span>
+        </p>
+      </div>
+      <div class="post human reveal d2">
+        <div class="tag">Written with Compose</div>
+        <p class="lede">I got fired six months into my first director role.</p>
+        <p>
+          Not for missing deadlines. I hit every one.
+          For never once telling my VP what my team was actually doing.
+          <br><br>
+          Turns out "managing up" isn't politics. It's half the job — and I'd been treating it like a distraction.
+          <br><br>
+          <span class="cta-line">What's a lesson that cost you a job before it taught you anything?</span>
+        </p>
+      </div>
+    </div>
+    <p class="exhibit-caption reveal">
+      <b>LEFT:</b> seven AI tells in five sentences — the throat-clearing open, the "not just X, it's Y," the em-dash reflex, <i>delve</i>, <i>leverage</i>, <i>unlock</i>, the dead "Thoughts?" &nbsp;
+      <b>RIGHT:</b> one true story, one real number, one question a person would actually answer.
+    </p>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<section class="method">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="label reveal"><span class="dot">◆</span> THE METHOD</div>
+      <h2 class="sec-title reveal d1">Three passes between you <br>and the word <em>"post."</em></h2>
+    </div>
+    <div class="steps">
+      <div class="step reveal">
+        <div class="step-no">01</div>
+        <div class="step-body">
+          <div class="step-title">A specific, first.</div>
+          <div class="step-desc">Compose won't write a word until it has one real detail only you could know. <b>Vague in, vague out</b> — so instead of inventing, it asks. No made-up numbers, no borrowed stories.</div>
+        </div>
+      </div>
+      <div class="step reveal">
+        <div class="step-no">02</div>
+        <div class="step-body">
+          <div class="step-title">Three hooks. You pick.</div>
+          <div class="step-desc">The first two lines decide <span class="count" id="count80">80%</span> of who keeps reading. <b>So you get three</b>, in different shapes — a confession, a contrarian jab, a hard number — and you keep the one that's true.</div>
+        </div>
+      </div>
+      <div class="step reveal">
+        <div class="step-no">03</div>
+        <div class="step-body">
+          <div class="step-title">The human-voice pass.</div>
+          <div class="step-desc">A second read strips the tells — the even sentences, the hedging, the words no one says out loud — <b>and hands it back sounding like you</b>. Then the preview shows exactly where it clips.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<section class="trust" id="trust">
+  <div class="wrap">
+    <div class="trust-grid">
+      <div class="trust-copy">
+        <div class="label reveal"><span class="dot">◆</span> SECURITY &amp; TRUST</div>
+        <h2 class="sec-title reveal d1">We can't leak your keys.</h2>
+        <p class="body reveal d2">Your Groq and Tavily keys live in <b>your</b> browser, encrypted, and pass through a relay that keeps no logs. Our database has nowhere to put them — because we never built the table. Don't take our word for it:</p>
+        <div class="trust-links reveal d2">
+          <a href="#">Read the full schema on GitHub →</a>
+          <a href="#" class="quiet">Or just open the network tab. We'll wait.</a>
+        </div>
+      </div>
+      <div class="schema reveal d1">
+        <div class="schema-top"><span></span><span></span><span></span></div>
+        <div class="ln cmt" style="transition-delay:.1s">-- every table in our database, in full.</div>
+        <div class="ln cmt" style="transition-delay:.2s">-- this is where API keys would live, if we kept them:</div>
+        <div class="ln" style="height:12px;transition-delay:.25s"></div>
+        <div class="ln tbl" style="transition-delay:.35s">users</div>
+        <div class="ln tbl" style="transition-delay:.45s">posts</div>
+        <div class="ln tbl" style="transition-delay:.55s">linkedin_connections</div>
+        <div class="ln tbl" style="transition-delay:.65s">style_profiles</div>
+        <div class="ln tbl" style="transition-delay:.75s">audit_log</div>
+        <div class="ln absent" style="transition-delay:.95s">// there is no api_keys table.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<section class="free">
+  <div class="wrap free-inner">
+    <div class="label reveal"><span class="dot">◆</span> THE PRICE</div>
+    <h2 class="sec-title reveal d1">Free — and not the <em>trial</em> kind.</h2>
+    <p class="body reveal d2">The AI is the expensive part of a tool like this. You already have it, free, from Groq — so there's no cost for us to hand you. No card. No paywall around the features that matter. <b>Bring your key, keep your money.</b></p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot">
+    <div>
+      <div class="foot-brand">Compose</div>
+      <div class="foot-tag">A writing tool for LinkedIn that sounds like a person. By raindeer.social.</div>
+    </div>
+    <div class="foot-links">
+      <a href="#">Blog</a><a href="#trust">Security</a><a href="#">GitHub</a><a href="#">Launch app</a>
+    </div>
+  </div>
+  <div class="wrap foot-colophon">© 2026 COMPOSE · OPEN SOURCE · MIT LICENSED · BUILT IN PUBLIC</div>
+</footer>
+
+<script>
+const reduce = window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ---------- HERO node-field background (mimics React Bits Particles/DotGrid, deer 'node' motif) ---------- */
+(function(){
+  const c = document.getElementById('node-canvas'); if(!c) return;
+  const ctx = c.getContext('2d');
+  let w,h,dpr,nodes=[],mouse={x:-999,y:-999},raf,running=true;
+  function size(){
+    dpr=Math.min(window.devicePixelRatio||1,1.5);
+    const r=c.parentElement.getBoundingClientRect();
+    w=r.width;h=r.height;c.width=w*dpr;c.height=h*dpr;c.style.width=w+'px';c.style.height=h+'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    const count=Math.min(70,Math.floor(w*h/16000));
+    nodes=Array.from({length:count},()=>({x:Math.random()*w,y:Math.random()*h,vx:(Math.random()-.5)*.22,vy:(Math.random()-.5)*.22}));
+  }
+  function step(){
+    if(!running)return;
+    ctx.clearRect(0,0,w,h);
+    for(const n of nodes){
+      n.x+=n.vx;n.y+=n.vy;
+      if(n.x<0||n.x>w)n.vx*=-1;if(n.y<0||n.y>h)n.vy*=-1;
+      const dx=n.x-mouse.x,dy=n.y-mouse.y,dist=Math.hypot(dx,dy);
+      const near=dist<150;
+      ctx.beginPath();ctx.arc(n.x,n.y,near?2.4:1.5,0,7);
+      ctx.fillStyle=near?`rgba(92,147,255,${1-dist/150})`:'rgba(150,147,139,0.5)';
+      ctx.fill();
+    }
+    for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){
+      const a=nodes[i],b=nodes[j],d=Math.hypot(a.x-b.x,a.y-b.y);
+      if(d<120){
+        const mMid=Math.hypot((a.x+b.x)/2-mouse.x,(a.y+b.y)/2-mouse.y);
+        const glow=mMid<160;
+        ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
+        ctx.strokeStyle=glow?`rgba(92,147,255,${.35*(1-d/120)})`:`rgba(150,147,139,${.13*(1-d/120)})`;
+        ctx.lineWidth=glow?1:.6;ctx.stroke();
+      }
+    }
+    raf=requestAnimationFrame(step);
+  }
+  size();if(!reduce)step();else{ctx.clearRect(0,0,w,h);/* draw one static frame */ for(const n of nodes){ctx.beginPath();ctx.arc(n.x,n.y,1.5,0,7);ctx.fillStyle='rgba(150,147,139,0.5)';ctx.fill();}}
+  window.addEventListener('resize',()=>{cancelAnimationFrame(raf);size();if(!reduce)step();});
+  window.addEventListener('mousemove',e=>{const r=c.getBoundingClientRect();mouse.x=e.clientX-r.left;mouse.y=e.clientY-r.top;});
+  document.addEventListener('visibilitychange',()=>{running=!document.hidden;if(running&&!reduce){size();step();}});
+  // pause offscreen
+  new IntersectionObserver(([en])=>{running=en.isIntersecting;if(running&&!reduce)step();else cancelAnimationFrame(raf);},{threshold:0}).observe(c.parentElement);
+})();
+
+/* ---------- faint grid canvas for exhibit (secondary, quieter) ---------- */
+(function(){
+  const c=document.getElementById('grid-canvas');if(!c)return;const ctx=c.getContext('2d');
+  let w,h,dpr,t=0,raf,running=false;
+  function size(){dpr=Math.min(window.devicePixelRatio||1,1.5);const r=c.parentElement.getBoundingClientRect();w=r.width;h=r.height;c.width=w*dpr;c.height=h*dpr;c.style.width=w+'px';c.style.height=h+'px';ctx.setTransform(dpr,0,0,dpr,0,0);}
+  function step(){if(!running)return;ctx.clearRect(0,0,w,h);t+=.004;const gap=46;ctx.strokeStyle='rgba(150,147,139,0.05)';ctx.lineWidth=1;
+    for(let x=0;x<w;x+=gap){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
+    for(let y=0;y<h;y+=gap){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+    // drifting glow dot at intersections
+    const gx=(Math.sin(t)*.5+.5)*w,gy=(Math.cos(t*.7)*.5+.5)*h;
+    const grd=ctx.createRadialGradient(gx,gy,0,gx,gy,120);grd.addColorStop(0,'rgba(92,147,255,0.12)');grd.addColorStop(1,'rgba(92,147,255,0)');
+    ctx.fillStyle=grd;ctx.fillRect(0,0,w,h);
+    raf=requestAnimationFrame(step);}
+  size();window.addEventListener('resize',size);
+  new IntersectionObserver(([en])=>{running=en.isIntersecting&&!reduce;if(running)step();else cancelAnimationFrame(raf);},{threshold:0}).observe(c.parentElement);
+})();
+
+/* ---------- scramble/decrypt effect on "was AI." (mimics DecryptedText) ---------- */
+(function(){
+  if(reduce)return;const el=document.getElementById('scramble');if(!el)return;
+  const final='was AI.';const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZ#%&@01';let frame=0;
+  setTimeout(()=>{
+    const iv=setInterval(()=>{
+      el.textContent=final.split('').map((ch,i)=>{
+        if(ch===' ')return ' ';
+        if(i<frame/2)return final[i];
+        return chars[Math.floor(Math.random()*chars.length)];
+      }).join('');
+      frame++;if(frame/2>final.length){el.textContent=final;clearInterval(iv);}
+    },45);
+  },700);
+})();
+
+/* ---------- scroll reveals (mimics ScrollReveal/AnimatedContent) ---------- */
+(function(){
+  const io=new IntersectionObserver((es)=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');
+    e.target.querySelectorAll('.reveal').forEach((r,i)=>setTimeout(()=>r.classList.add('in'),i*80));
+    io.unobserve(e.target);}});},{threshold:.18});
+  document.querySelectorAll('section').forEach(s=>io.observe(s));
+  // also observe standalone reveals
+  const io2=new IntersectionObserver((es)=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io2.unobserve(e.target);}});},{threshold:.2});
+  document.querySelectorAll('.reveal').forEach(r=>io2.observe(r));
+})();
+
+/* ---------- CountUp on 80% (mimics CountUp) ---------- */
+(function(){
+  const el=document.getElementById('count80');if(!el)return;let done=false;
+  new IntersectionObserver((es)=>{es.forEach(e=>{if(e.isIntersecting&&!done){done=true;
+    if(reduce){el.textContent='80%';return;}
+    let n=0;const iv=setInterval(()=>{n+=3;if(n>=80){n=80;clearInterval(iv);}el.textContent=n+'%';},22);
+  }});},{threshold:.6}).observe(el);
+})();
+</script>
+</body>
+</html>

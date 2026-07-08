@@ -78,31 +78,31 @@ export const Preview: React.FC<PreviewProps> = ({
   return (
     <div className="flex flex-col gap-4 w-full">
       {/* Controls toolbar */}
-      <div className="flex justify-between items-center bg-[#0D1524] border border-[rgba(148,171,255,0.10)] p-3 rounded-lg text-sm text-[#93A5C4]">
-        <span className="font-semibold text-[#E8EDF7] font-sans">Post Preview</span>
-        <div className="flex items-center gap-2">
+      <div className="flex justify-between items-center bg-ink-panel border border-line p-3 rounded-xl text-sm text-paper-dim">
+        <span className="font-semibold text-paper font-sans">Live preview</span>
+        <div className="flex items-center gap-1.5">
           {/* Theme toggle */}
           <button
             onClick={toggleTheme}
-            className="p-1.5 rounded hover:bg-[#1E3A8A]/30 text-[#93A5C4] hover:text-[#E8EDF7] transition"
+            className="p-1.5 rounded-lg hover:bg-ink-raised border border-transparent hover:border-line text-paper-dim hover:text-paper transition cursor-pointer"
             title={theme === 'light' ? 'Switch to Dark Preview' : 'Switch to Light Preview'}
           >
             {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
           </button>
           
-          <div className="w-[1px] h-4 bg-[rgba(148,171,255,0.10)] mx-1" />
+          <div className="w-[1px] h-4 bg-line-strong mx-1" />
           
           {/* Device selectors */}
           <button
             onClick={() => { setDevice('mobile'); setIsExpanded(false); }}
-            className={`p-1.5 rounded transition ${device === 'mobile' ? 'bg-[#1E3A8A]/40 text-[#4D8DFF] border border-[#4D8DFF]/30' : 'text-[#93A5C4] hover:text-[#E8EDF7]'}`}
+            className={`p-1.5 rounded-lg border transition cursor-pointer ${device === 'mobile' ? 'bg-blue/10 text-blue border-blue' : 'bg-ink-raised border-line text-paper-dim hover:text-paper'}`}
             title="Mobile preview"
           >
             <Smartphone className="w-4 h-4" />
           </button>
           <button
             onClick={() => { setDevice('desktop'); setIsExpanded(false); }}
-            className={`p-1.5 rounded transition ${device === 'desktop' ? 'bg-[#1E3A8A]/40 text-[#4D8DFF] border border-[#4D8DFF]/30' : 'text-[#93A5C4] hover:text-[#E8EDF7]'}`}
+            className={`p-1.5 rounded-lg border transition cursor-pointer ${device === 'desktop' ? 'bg-blue/10 text-blue border-blue' : 'bg-ink-raised border-line text-paper-dim hover:text-paper'}`}
             title="Desktop preview"
           >
             <Monitor className="w-4 h-4" />
@@ -116,7 +116,7 @@ export const Preview: React.FC<PreviewProps> = ({
           backgroundColor: themeColors.canvas,
           transition: reduceMotion ? 'none' : 'background-color 0.25s cubic-bezier(0.22, 1, 0.36, 1)',
         }}
-        className="flex justify-center items-start p-6 border border-[rgba(148,171,255,0.10)] rounded-xl overflow-hidden min-h-[400px]"
+        className="flex justify-center items-start p-6 border border-line rounded-xl overflow-hidden min-h-[400px]"
       >
         {/* Frame container */}
         <div
@@ -157,12 +157,9 @@ export const Preview: React.FC<PreviewProps> = ({
                 </div>
               </div>
 
-              {/* Platform Chip */}
-              <div className="flex items-center gap-1 bg-[#0A66C2]/10 text-[#0A66C2] px-2 py-0.5 rounded-full text-xs font-semibold">
-                <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
-                  <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.779-1.75-1.75s.784-1.75 1.75-1.75 1.75.779 1.75 1.75-.784 1.75-1.75 1.75zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z" />
-                </svg>
-                <span>LinkedIn</span>
+              {/* Platform Badge */}
+              <div className="text-[11px] font-semibold text-[#0a66c2] flex items-center gap-1">
+                <span>in Post</span>
               </div>
             </div>
 
@@ -220,6 +217,9 @@ export const Preview: React.FC<PreviewProps> = ({
             </div>
           </div>
         </div>
+      </div>
+      <div className="text-[11px] font-mono text-paper-faint text-center mt-1 leading-relaxed">
+        This is exactly where LinkedIn cuts to &quot;…see more&quot; on desktop. Toggle mobile to check the tighter fold.
       </div>
     </div>
   );
