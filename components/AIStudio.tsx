@@ -10,6 +10,7 @@ import LimitMeter from './LimitMeter';
 import { updateRateLimitSnapshot } from '@/lib/limits/limits';
 import { classifyAndEscalate429 } from '@/lib/limits/escalation';
 import { hasConcreteSpecifics, getSpecificityQuestion, runAntiAISelfCheck, buildAntiAIRewritePrompt } from '@/lib/frameworks/antiAI';
+import { buildReshareMessages, verifyAdvocacySpecificity, calculateJaccardSimilarity, AdvocateInput } from '@/lib/frameworks/advocacy';
 
 interface AIStudioProps {
   onInsert: (text: string, frameworkId: string, blueprint?: { geography: string; format: string; niche: string }) => void;
@@ -57,6 +58,20 @@ export default function AIStudio({ onInsert, currentEditorText: _currentEditorTe
   const [includeStyleProfile, setIncludeStyleProfile] = useState(false);
   const [styleProfileData, setStyleProfileData] = useState<StyleProfile | null>(null);
 
+  // Advocacy States
+  const [studioTab, setStudioTab] = useState<'draft' | 'advocacy'>('draft');
+  const [advocates, setAdvocates] = useState<AdvocateInput[]>([
+    { name: 'Sarah', persona: 'Founder/CEO', voice: 'contrarian', storyPrompt: '' },
+    { name: 'Dave', persona: 'Developer/Engineer', voice: 'punchy', storyPrompt: '' },
+    { name: 'Elena', persona: 'Sales/Customer Support', voice: 'warm', storyPrompt: '' }
+  ]);
+  const [generatingAdvocateIndex, setGeneratingAdvocateIndex] = useState<number | null>(null);
+  const [advocacyReshares, setAdvocacyReshares] = useState<Record<number, { hooks: { family: string; text: string }[]; body: string; cta: string; hashtags: string[]; selectedHookIndex: number; isValid: boolean; error?: string }>>({});
+  const [overlapScores, setOverlapScores] = useState<Record<number, number>>({});
+  const [advocacyError, setAdvocacyError] = useState<string>('');
+  const [isGeneratingAdvocacy, setIsGeneratingAdvocacy] = useState<boolean>(false);
+  const [advocacyStatus, setAdvocacyStatus] = useState<string>('');
+
   // References for aborting streams
   const abortControllerRef = useRef<AbortController | null>(null);
 
@@ -99,10 +114,12 @@ export default function AIStudio({ onInsert, currentEditorText: _currentEditorTe
       abortControllerRef.current.abort();
       setIsGenerating(false);
       setIsPolishing(false);
+      setIsGeneratingAdvocacy(false);
+      setGeneratingAdvocateIndex(null);
     }
   };
 
-  const streamFromGroq = async (messages: ChatMessage[]): Promise<string> => {
+  const streamFromGroq = async (messages: ChatMessage[], onChunk?: (text: string) => void): Promise<string> => {
     const keyId = await getActiveKeyId('groq');
     const apiKey = await getActiveKey('groq');
     if (!keyId || !apiKey) {
@@ -169,7 +186,11 @@ export default function AIStudio({ onInsert, currentEditorText: _currentEditorTe
             const json = JSON.parse(dataStr);
             const textChunk = json.choices?.[0]?.delta?.content || '';
             accumulatedText += textChunk;
-            setGeneratedText(accumulatedText);
+            if (onChunk) {
+              onChunk(accumulatedText);
+            } else {
+              setGeneratedText(accumulatedText);
+            }
           } catch {
             // Ignore partial parse failures
           }
@@ -210,7 +231,6 @@ export default function AIStudio({ onInsert, currentEditorText: _currentEditorTe
       let attempts = 0;
       const maxAttempts = 3;
       let finalOutput = '';
-      let isFinalPassValid = false;
 
       while (attempts < maxAttempts) {
         attempts++;
@@ -238,7 +258,6 @@ export default function AIStudio({ onInsert, currentEditorText: _currentEditorTe
         finalOutput = currentDraft;
 
         if (parsed.isValid) {
-          isFinalPassValid = true;
           break;
         } else if (attempts < maxAttempts) {
           console.warn(`[AIStudio] Attempt ${attempts} generated invalid structure/JSON. Retrying...`);
@@ -254,6 +273,140 @@ export default function AIStudio({ onInsert, currentEditorText: _currentEditorTe
       setIsPolishing(false);
       setBypassSpecificity(false);
     }
+  };
+
+  const generateAdvocateReshare = async (
+    advocate: AdvocateInput,
+    onChunk: (text: string) => void
+  ) => {
+    const messages = buildReshareMessages(_currentEditorText, advocate);
+    let attempts = 0;
+    const maxAttempts = 3;
+    let currentDraft = '';
+
+    while (attempts < maxAttempts) {
+      attempts++;
+      const rawResult = await streamFromGroq(messages, onChunk);
+      const checkResult = runAntiAISelfCheck(rawResult);
+      
+      currentDraft = rawResult;
+      if (!checkResult.passes) {
+        const rewriteMessages = buildAntiAIRewritePrompt(rawResult, checkResult.issues);
+        const polishedResult = await streamFromGroq(rewriteMessages, onChunk);
+        const finalCheck = runAntiAISelfCheck(polishedResult);
+        currentDraft = finalCheck.cleanedText;
+      }
+      
+      const parsed = parseGeneratedPost(currentDraft);
+      if (parsed.isValid) {
+        return {
+          hooks: parsed.hooks,
+          body: parsed.body,
+          cta: parsed.cta,
+          hashtags: parsed.hashtags,
+          selectedHookIndex: 0,
+          isValid: true
+        };
+      } else if (attempts < maxAttempts) {
+        console.warn(`[AIStudio] Advocate reshare attempt ${attempts} invalid structure. Retrying...`);
+      }
+    }
+
+    const parsed = parseGeneratedPost(currentDraft);
+    return {
+      hooks: parsed.hooks,
+      body: parsed.body,
+      cta: parsed.cta,
+      hashtags: parsed.hashtags,
+      selectedHookIndex: 0,
+      isValid: false
+    };
+  };
+
+  const handleGenerateAdvocacy = async () => {
+    if (!_currentEditorText.trim()) {
+      setAdvocacyError('Please write or generate a draft in the main editor first.');
+      return;
+    }
+    setAdvocacyError('');
+    setAdvocacyStatus('');
+    setIsGeneratingAdvocacy(true);
+    setGeneratingAdvocateIndex(0);
+    setAdvocacyReshares({});
+    setOverlapScores({});
+
+    try {
+      for (let i = 0; i < advocates.length; i++) {
+        setGeneratingAdvocateIndex(i);
+        const advocate = advocates[i];
+        
+        const result = await generateAdvocateReshare(advocate, (text) => {
+          setAdvocacyReshares(prev => ({
+            ...prev,
+            [i]: {
+              hooks: [],
+              body: text,
+              cta: '',
+              hashtags: [],
+              selectedHookIndex: 0,
+              isValid: false
+            }
+          }));
+        });
+
+        const overlap = calculateJaccardSimilarity(_currentEditorText, result.body);
+        setOverlapScores(prev => ({ ...prev, [i]: overlap }));
+        
+        setAdvocacyReshares(prev => ({
+          ...prev,
+          [i]: result
+        }));
+      }
+    } catch (err: unknown) {
+      console.error('Error generating advocacy package:', err);
+      setAdvocacyError(err instanceof Error ? err.message : 'Rate limit or network error occurred during advocacy generation.');
+    } finally {
+      setIsGeneratingAdvocacy(false);
+      setGeneratingAdvocateIndex(null);
+    }
+  };
+
+  const handleSaveAdvocateDraft = async (advocateText: string) => {
+    setAdvocacyStatus('Saving draft...');
+    try {
+      const res = await fetch('/api/posts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bodyRaw: advocateText,
+          bodyFormatted: advocateText,
+          status: 'draft',
+        }),
+      });
+      if (res.ok) {
+        setAdvocacyStatus('Reshare variant saved successfully as a new draft!');
+      } else {
+        setAdvocacyError('Failed to save draft post.');
+      }
+    } catch (err) {
+      console.error(err);
+      setAdvocacyError('Failed to save draft post.');
+    }
+  };
+
+  const handleAddAdvocate = () => {
+    setAdvocates(prev => [
+      ...prev,
+      { name: `Advocate ${prev.length + 1}`, persona: 'Developer/Engineer', voice: 'punchy', storyPrompt: '' }
+    ]);
+  };
+
+  const handleRemoveAdvocate = (index: number) => {
+    setAdvocates(prev => prev.filter((_, idx) => idx !== index));
+  };
+
+  const handleUpdateAdvocate = (index: number, key: keyof AdvocateInput, value: string) => {
+    setAdvocates(prev => prev.map((adv, idx) => idx === index ? { ...adv, [key]: value } : adv));
   };
 
   const handleInsert = () => {
@@ -300,12 +453,40 @@ export default function AIStudio({ onInsert, currentEditorText: _currentEditorTe
       <ModelPicker selectedModel={selectedModel} setSelectedModel={setSelectedModel} />
       <LimitMeter />
 
-      {/* Tavily Research Panel */}
-      <TavilyResearch
-        onResearchGenerated={setResearchSnippet}
-        includeResearch={includeResearch}
-        setIncludeResearch={setIncludeResearch}
-      />
+      {/* Tab Switcher */}
+      <div className="flex border-b border-[rgba(148,171,255,0.10)] text-xs">
+        <button
+          type="button"
+          onClick={() => setStudioTab('draft')}
+          className={`flex-1 py-2 font-semibold border-b-2 transition-all ${
+            studioTab === 'draft'
+              ? 'border-[#38BDF8] text-white'
+              : 'border-transparent text-[#93A5C4] hover:text-white'
+          }`}
+        >
+          Main Draft
+        </button>
+        <button
+          type="button"
+          onClick={() => setStudioTab('advocacy')}
+          className={`flex-1 py-2 font-semibold border-b-2 transition-all ${
+            studioTab === 'advocacy'
+              ? 'border-[#38BDF8] text-white'
+              : 'border-transparent text-[#93A5C4] hover:text-white'
+          }`}
+        >
+          Advocacy Package
+        </button>
+      </div>
+
+      {studioTab === 'draft' && (
+        <>
+          {/* Tavily Research Panel */}
+          <TavilyResearch
+            onResearchGenerated={setResearchSnippet}
+            includeResearch={includeResearch}
+            setIncludeResearch={setIncludeResearch}
+          />
 
       {/* Specificity Soft Nudge Modal/Alert */}
       {specificityQuestion && (
@@ -631,6 +812,256 @@ export default function AIStudio({ onInsert, currentEditorText: _currentEditorTe
               >
                 Regenerate
               </button>
+            </div>
+          )}
+        </div>
+      )}
+      </>
+      )}
+
+      {studioTab === 'advocacy' && (
+        <div className="space-y-6">
+          {/* Advocates Roster Panel */}
+          <div className="border border-[#22314D] rounded-xl p-4 bg-[#111A2E] space-y-4">
+            <div className="flex justify-between items-center">
+              <div className="text-xs font-bold font-display uppercase tracking-wider text-[#38BDF8]">
+                Employee Advocates Roster
+              </div>
+              <button
+                type="button"
+                onClick={handleAddAdvocate}
+                disabled={isGeneratingAdvocacy}
+                className="px-2.5 py-1 text-[10px] font-semibold bg-[#22314D] hover:bg-[#38BDF8] text-white rounded transition"
+              >
+                + Add Advocate
+              </button>
+            </div>
+
+            <div className="space-y-4 max-h-[300px] overflow-y-auto pr-1">
+              {advocates.map((adv, idx) => (
+                <div key={idx} className="border border-[#22314D]/50 bg-[#0F172A] p-3 rounded-lg space-y-2 relative">
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveAdvocate(idx)}
+                    disabled={isGeneratingAdvocacy || advocates.length <= 1}
+                    className="absolute top-2 right-2 text-[#F87171] hover:text-red-400 disabled:opacity-30 text-xs font-semibold"
+                    title="Remove Advocate"
+                  >
+                    Remove
+                  </button>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[9px] text-[#93A5C4] uppercase">Name</label>
+                      <input
+                        type="text"
+                        value={adv.name}
+                        disabled={isGeneratingAdvocacy}
+                        onChange={(e) => handleUpdateAdvocate(idx, 'name', e.target.value)}
+                        placeholder="Sarah"
+                        className="bg-[#161F30] border border-[#22314D] text-xs text-white p-1.5 rounded outline-none focus:border-[#38BDF8]"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[9px] text-[#93A5C4] uppercase">Role/Persona Focus</label>
+                      <select
+                        value={adv.persona}
+                        disabled={isGeneratingAdvocacy}
+                        onChange={(e) => handleUpdateAdvocate(idx, 'persona', e.target.value)}
+                        className="bg-[#161F30] border border-[#22314D] text-xs text-white p-1.5 rounded outline-none cursor-pointer"
+                      >
+                        <option value="Founder/CEO">Founder / CEO (Strategic)</option>
+                        <option value="Developer/Engineer">Developer / Engineer (Technical)</option>
+                        <option value="Sales/Customer Support">Sales / CS (Customer Value)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[9px] text-[#93A5C4] uppercase">Voice Style</label>
+                    <select
+                      value={adv.voice}
+                      disabled={isGeneratingAdvocacy}
+                      onChange={(e) => handleUpdateAdvocate(idx, 'voice', e.target.value as 'contrarian' | 'warm' | 'data' | 'punchy')}
+                      className="bg-[#161F30] border border-[#22314D] text-xs text-white p-1.5 rounded outline-none cursor-pointer"
+                    >
+                      <option value="contrarian">Contrarian</option>
+                      <option value="warm">Warm</option>
+                      <option value="data">Data</option>
+                      <option value="punchy">Punchy</option>
+                    </select>
+                  </div>
+
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[9px] text-[#93A5C4] uppercase">Story Prompt / Context (Optional)</label>
+                    <textarea
+                      rows={2}
+                      value={adv.storyPrompt || ''}
+                      disabled={isGeneratingAdvocacy}
+                      onChange={(e) => handleUpdateAdvocate(idx, 'storyPrompt', e.target.value)}
+                      placeholder="e.g. I spent three nights fixing our state transitions in React."
+                      className="w-full bg-[#161F30] border border-[#22314D] rounded-lg p-1.5 text-xs text-[#F3F4F6] focus:border-[#38BDF8] outline-none resize-none"
+                    />
+                    {(() => {
+                      if (!adv.storyPrompt?.trim()) return null;
+                      const specCheck = verifyAdvocacySpecificity(adv.storyPrompt, niche);
+                      if (!specCheck.hasSpecifics) {
+                        return (
+                          <div className="text-[9px] text-yellow-400 font-mono italic leading-relaxed pt-1 max-w-full overflow-hidden text-ellipsis">
+                            ⚠️ Thin input. Nudge: {specCheck.nudgeQuestion}
+                          </div>
+                        );
+                      }
+                      return null;
+                    })()}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Actions for advocacy package */}
+            <div className="flex flex-col gap-2">
+              {advocacyError && (
+                <div className="p-3 bg-red-950/20 border border-red-900/50 text-red-400 rounded-lg text-xs">
+                  {advocacyError}
+                </div>
+              )}
+              {advocacyStatus && (
+                <div className="p-2 bg-green-950/20 border border-green-900/50 text-green-400 rounded-lg text-xs font-mono">
+                  {advocacyStatus}
+                </div>
+              )}
+
+              {!isGeneratingAdvocacy ? (
+                <button
+                  type="button"
+                  onClick={handleGenerateAdvocacy}
+                  disabled={!_currentEditorText.trim() || advocates.some(a => !a.name.trim())}
+                  className="w-full py-2 text-xs font-semibold bg-gradient-to-r from-[#0077B5] to-[#38BDF8] text-white rounded-lg hover:opacity-90 disabled:opacity-40 transition-opacity"
+                >
+                  Generate Advocacy Package
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleCancelGeneration}
+                  className="w-full py-2 text-xs font-semibold bg-red-950/40 border border-red-900 text-red-400 rounded-lg hover:bg-red-950/60 transition-colors animate-pulse"
+                >
+                  Stop Generating (Advocate {generatingAdvocateIndex !== null ? advocates[generatingAdvocateIndex]?.name : ''})
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Generated advocacy reshares */}
+          {Object.keys(advocacyReshares).length > 0 && (
+            <div className="space-y-4">
+              <div className="text-xs font-semibold text-white">Generated Reshare Variants</div>
+              <div className="space-y-4">
+                {advocates.map((adv, i) => {
+                  const reshare = advocacyReshares[i];
+                  if (!reshare) return null;
+                  
+                  const isCurrentGenerating = generatingAdvocateIndex === i;
+                  
+                  return (
+                    <div key={i} className="border border-[#22314D] rounded-xl p-4 bg-[#111A2E] space-y-3">
+                      <div className="flex justify-between items-center">
+                        <div className="text-xs font-bold text-white font-mono flex items-center gap-1.5">
+                          <span>👤 {adv.name} ({adv.persona})</span>
+                          {isCurrentGenerating && (
+                            <span className="text-[10px] text-yellow-400 animate-pulse font-mono">(generating...)</span>
+                          )}
+                        </div>
+                        {overlapScores[i] !== undefined && (
+                          <span className={`font-mono font-bold text-[10px] px-1.5 py-0.5 rounded ${
+                            overlapScores[i] < 0.35
+                              ? 'bg-green-500/10 text-green-400'
+                              : overlapScores[i] < 0.50
+                              ? 'bg-yellow-500/10 text-yellow-400'
+                              : 'bg-red-500/10 text-red-400'
+                          }`}>
+                            {(overlapScores[i] * 100).toFixed(0)}% Overlap
+                          </span>
+                        )}
+                      </div>
+
+                      {reshare.hooks && reshare.hooks.length > 0 && (
+                        <div className="space-y-1.5">
+                          <label className="text-[9px] uppercase tracking-wider text-[#93A5C4]">Hooks</label>
+                          <div className="grid grid-cols-3 gap-1.5">
+                            {reshare.hooks.map((h, hIdx) => (
+                              <button
+                                key={hIdx}
+                                type="button"
+                                onClick={() => {
+                                  setAdvocacyReshares(prev => ({
+                                    ...prev,
+                                    [i]: {
+                                      ...prev[i],
+                                      selectedHookIndex: hIdx
+                                    }
+                                  }));
+                                }}
+                                className={`p-2 rounded border text-left text-[10px] leading-relaxed transition ${
+                                  reshare.selectedHookIndex === hIdx
+                                    ? 'bg-[#1E3A8A] border-[#38BDF8] text-white font-medium shadow'
+                                    : 'bg-[#161F30] border-[#22314D] text-[#93A5C4] hover:border-[#38BDF8]/40 hover:bg-[#1E293B]'
+                                }`}
+                              >
+                                <span className="font-bold text-[8px] block opacity-85">{h.family}</span>
+                                <span className="line-clamp-2">{h.text}</span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="bg-[#0B0F19] border border-[#22314D] rounded-lg p-3 text-xs font-sans text-[#F3F4F6] whitespace-pre-wrap max-h-[200px] overflow-y-auto leading-relaxed">
+                        {reshare.hooks && reshare.hooks.length > 0 ? (
+                          <>
+                            <span className="text-[#38BDF8] font-semibold">
+                              {reshare.hooks[reshare.selectedHookIndex]?.text || ''}
+                            </span>
+                            {`\n\n${reshare.body}\n\n${reshare.cta}\n\n${reshare.hashtags.join(' ')}`}
+                          </>
+                        ) : (
+                          reshare.body
+                        )}
+                      </div>
+
+                      {reshare.body && !isCurrentGenerating && (
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const chosenHook = reshare.hooks[reshare.selectedHookIndex]?.text || '';
+                              const fullText = `${chosenHook}\n\n${reshare.body}\n\n${reshare.cta}\n\n${reshare.hashtags.join(' ')}`;
+                              navigator.clipboard.writeText(fullText);
+                              setAdvocacyStatus(`Copied ${adv.name}'s reshare variant to clipboard!`);
+                              setTimeout(() => setAdvocacyStatus(''), 3000);
+                            }}
+                            className="flex-1 py-1 text-xs font-semibold bg-[#22314D] hover:bg-[#38BDF8] text-white rounded transition"
+                          >
+                            Copy Text
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const chosenHook = reshare.hooks[reshare.selectedHookIndex]?.text || '';
+                              const fullText = `${chosenHook}\n\n${reshare.body}\n\n${reshare.cta}\n\n${reshare.hashtags.join(' ')}`;
+                              handleSaveAdvocateDraft(fullText);
+                            }}
+                            className="flex-1 py-1 text-xs font-semibold bg-[#131D31] hover:bg-[#22314D] text-[#38BDF8] rounded border border-[#22314D] transition"
+                          >
+                            Save as Draft
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
         </div>
