@@ -278,12 +278,10 @@ export default function SecurityPage() {
             </thead>
             <tbody>
               {THREATS.map((row, i) => (
-                <ScrollReveal key={row.threat} delay={i * 0.05}>
-                  <tr style={{ borderBottom: '1px solid var(--line)' }}>
-                    <td style={{ padding: '22px 20px', fontWeight: 600, color: 'var(--paper)', fontSize: '.96rem', verticalAlign: 'top', whiteSpace: 'nowrap' }}>{row.threat}</td>
-                    <td style={{ padding: '22px 20px', color: 'var(--paper-dim)', fontSize: '.92rem', lineHeight: 1.5, verticalAlign: 'top' }}>{row.exposure}</td>
-                    <td style={{ padding: '22px 20px', color: 'var(--paper-dim)', fontSize: '.92rem', lineHeight: 1.5, verticalAlign: 'top' }}>{row.mitigation}</td>
-                  </tr>
+                <ScrollReveal key={row.threat} delay={i * 0.05} as="tr" style={{ borderBottom: '1px solid var(--line)' }}>
+                  <td style={{ padding: '22px 20px', fontWeight: 600, color: 'var(--paper)', fontSize: '.96rem', verticalAlign: 'top', whiteSpace: 'nowrap' }}>{row.threat}</td>
+                  <td style={{ padding: '22px 20px', color: 'var(--paper-dim)', fontSize: '.92rem', lineHeight: 1.5, verticalAlign: 'top' }}>{row.exposure}</td>
+                  <td style={{ padding: '22px 20px', color: 'var(--paper-dim)', fontSize: '.92rem', lineHeight: 1.5, verticalAlign: 'top' }}>{row.mitigation}</td>
                 </ScrollReveal>
               ))}
             </tbody>
