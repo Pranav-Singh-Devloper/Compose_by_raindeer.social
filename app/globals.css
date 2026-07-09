@@ -63,73 +63,73 @@
 }
 
 /* ───────────────────────────────────────────────
-   BASE
+   BASE — inside @layer base so Tailwind utilities
+   (which live in @layer utilities) can override these.
+   Tailwind v4 preflight already resets *, ::before, ::after
+   so we do NOT add our own margin:0/padding:0 reset.
    ─────────────────────────────────────────────── */
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
 
-html {
-  scroll-behavior: smooth;
-}
+  body {
+    background: var(--color-ink);
+    color: var(--color-paper);
+    font-family: var(--font-inter), system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.65;
+    overflow-x: hidden;
+  }
 
-body {
-  background: var(--ink);
-  color: var(--paper);
-  font-family: var(--font-inter), system-ui, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  line-height: 1.65;
-  overflow-x: hidden;
-}
-
-::selection {
-  background: var(--blue);
-  color: #fff;
+  ::selection {
+    background: var(--color-blue);
+    color: #fff;
+  }
 }
 
 /* ───────────────────────────────────────────────
-   UTILITY CLASSES
+   COMPONENT CLASSES — inside @layer components
+   so utilities can still override them if needed.
    ─────────────────────────────────────────────── */
-.font-serif { font-family: var(--font-fraunces), Georgia, serif; }
-.font-mono  { font-family: var(--font-spline-mono), monospace; }
-.font-sans  { font-family: var(--font-inter), system-ui, sans-serif; }
+@layer components {
+  /* Shared reveal animation used by ScrollReveal component */
+  .reveal-enter {
+    opacity: 0;
+    transform: translateY(28px);
+    transition: opacity 0.9s cubic-bezier(0.22,1,0.36,1),
+                transform 0.9s cubic-bezier(0.22,1,0.36,1);
+  }
+  .reveal-enter.in {
+    opacity: 1;
+    transform: none;
+  }
 
-/* Shared reveal animation used by ScrollReveal component */
-.reveal-enter {
-  opacity: 0;
-  transform: translateY(28px);
-  transition: opacity 0.9s cubic-bezier(0.22,1,0.36,1),
-              transform 0.9s cubic-bezier(0.22,1,0.36,1);
-}
-.reveal-enter.in {
-  opacity: 1;
-  transform: none;
-}
+  /* ── Animated underline for exhibit AI-tell flags */
+  .flag {
+    position: relative;
+    background-image: linear-gradient(var(--color-red), var(--color-red));
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    background-size: 0% 2px;
+    transition: background-size 0.5s ease;
+  }
+  .flag.draw { background-size: 100% 2px; }
 
-/* ── Animated underline for exhibit AI-tell flags */
-.flag {
-  position: relative;
-  background-image: linear-gradient(var(--red), var(--red));
-  background-repeat: no-repeat;
-  background-position: 0 100%;
-  background-size: 0% 2px;
-  transition: background-size 0.5s ease;
-}
-.flag.draw { background-size: 100% 2px; }
+  /* ── Schema lines */
+  .schema-line {
+    opacity: 0;
+    transform: translateX(-8px);
+    transition: opacity 0.4s, transform 0.4s;
+  }
+  .schema-line.in {
+    opacity: 1;
+    transform: none;
+  }
 
-/* ── Schema lines */
-.schema-line {
-  opacity: 0;
-  transform: translateX(-8px);
-  transition: opacity 0.4s, transform 0.4s;
-}
-.schema-line.in {
-  opacity: 1;
-  transform: none;
+  .animate-fade-in-up {
+    animation: fadeInUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
 }
 
 /* ───────────────────────────────────────────────
@@ -152,7 +152,7 @@ body {
 }
 
 /* ───────────────────────────────────────────────
-   EXISTING KEYFRAMES (retained from Phase 4/5)
+   KEYFRAMES (outside layers — they don't conflict)
    ─────────────────────────────────────────────── */
 @keyframes fadeInUp {
   from { opacity: 0; transform: translateY(10px); }
@@ -162,6 +162,4 @@ body {
   from { transform: scaleX(0); }
   to   { transform: scaleX(1); }
 }
-.animate-fade-in-up {
-  animation: fadeInUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
+
