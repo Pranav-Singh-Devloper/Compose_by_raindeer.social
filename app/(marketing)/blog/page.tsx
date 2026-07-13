@@ -2,10 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import dynamic from 'next/dynamic';
-
-// NodeBackground is the ONE canvas per page — lazy-loaded, ssr:false
-const NodeBackground = dynamic(() => import('@/components/NodeBackground'), { ssr: false });
+import CaretLogo from '@/components/CaretLogo';
 
 interface BlogPostMetadata {
   slug: string;
@@ -18,11 +15,12 @@ interface BlogPostMetadata {
   tags: string[];
 }
 
+const categories = ['All', 'Benchmarks', 'Strategy', 'Playbooks'];
+
 export default function BlogIndexPage() {
   const [posts, setPosts] = useState<BlogPostMetadata[]>([]);
-  const [selectedCategory, setSelectedCategory] = useState<string>('All');
-  const [categories, setCategories] = useState<string[]>(['All']);
   const [loading, setLoading] = useState<boolean>(true);
+  const [selectedCategory, setSelectedCategory] = useState<string>('All');
 
   useEffect(() => {
     const loadPosts = async () => {
@@ -31,10 +29,6 @@ export default function BlogIndexPage() {
         if (res.ok) {
           const data = await res.json();
           setPosts(data);
-          const uniqueCats = new Set<string>();
-          uniqueCats.add('All');
-          data.forEach((p: BlogPostMetadata) => uniqueCats.add(p.category));
-          setCategories(Array.from(uniqueCats));
         }
       } catch {
         // silent
@@ -52,47 +46,46 @@ export default function BlogIndexPage() {
   const [featured, ...rest] = filteredPosts;
 
   return (
-    <main style={{ background: 'var(--ink)', color: 'var(--paper)', minHeight: '100vh', fontFamily: 'var(--font-inter)' }}>
+    <main style={{ background: 'var(--paper)', color: 'var(--ink)', minHeight: '100vh', fontFamily: 'var(--font-sans)' }}>
 
       {/* ── NAV */}
       <nav style={{
         position: 'sticky', top: 0, zIndex: 50,
-        background: 'rgba(11,11,13,0.72)', backdropFilter: 'blur(14px)',
-        borderBottom: '1px solid var(--line)',
+        background: 'rgba(234,230,221,0.85)', backdropFilter: 'blur(14px)',
+        borderBottom: '1px solid var(--hairline)',
       }}>
         <div style={{ maxWidth: 1240, margin: '0 auto', padding: '0 40px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 74 }}>
-          <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none', fontFamily: 'var(--font-fraunces)', fontWeight: 500, fontSize: '1.35rem', letterSpacing: '-0.01em', color: 'var(--paper)' }}>
-            <div style={{ width: 30, height: 30, borderRadius: 8, background: 'linear-gradient(150deg,var(--blue),var(--blue-deep))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600, color: '#fff', fontSize: '1rem', boxShadow: '0 0 24px rgba(46,107,255,.35)' }}>C</div>
-            Compose
+          <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none', color: 'inherit' }}>
+            <CaretLogo size={28} />
+            <span style={{ fontFamily: 'var(--font-serif)', fontSize: '1.45rem', fontWeight: 500, color: 'var(--ink)', letterSpacing: '-0.015em' }}>
+              Compose
+            </span>
           </Link>
           <div style={{ display: 'flex', alignItems: 'center', gap: 34 }}>
-            <Link href="/" style={{ color: 'var(--paper-dim)', textDecoration: 'none', fontSize: '.92rem' }}>Home</Link>
-            <Link href="/security" style={{ color: 'var(--paper-dim)', textDecoration: 'none', fontSize: '.92rem' }}>Security &amp; Trust</Link>
-            <Link href="/app" style={{ border: '1px solid var(--line-strong)', borderRadius: 100, padding: '9px 20px', color: 'var(--paper)', textDecoration: 'none', fontWeight: 500, fontSize: '.92rem' }}>Launch app</Link>
+            <Link href="/" style={{ color: 'var(--graphite)', textDecoration: 'none', fontSize: '.92rem' }} className="hover:text-ink">Home</Link>
+            <Link href="/security" style={{ color: 'var(--graphite)', textDecoration: 'none', fontSize: '.92rem' }} className="hover:text-ink">Security &amp; Trust</Link>
+            <Link href="/app" style={{ color: 'var(--graphite)', textDecoration: 'none', fontSize: '.92rem' }} className="hover:text-ink">Launch app</Link>
           </div>
         </div>
       </nav>
 
-      {/* ── HERO (with ONE canvas) */}
-      <header style={{ padding: '100px 0 60px', position: 'relative', overflow: 'hidden' }}>
-        <div style={{ position: 'absolute', inset: 0, zIndex: 1 }}>
-          <NodeBackground />
-        </div>
+      {/* ── HERO */}
+      <header style={{ padding: '80px 0 50px', position: 'relative', overflow: 'hidden' }}>
         <div style={{ maxWidth: 1240, margin: '0 auto', padding: '0 40px', position: 'relative', zIndex: 2 }}>
-          <div style={{ fontFamily: 'var(--font-spline-mono)', fontSize: '.72rem', letterSpacing: '.22em', textTransform: 'uppercase', color: 'var(--paper-dim)', marginBottom: 22 }}>
-            <span style={{ color: 'var(--blue)' }}>◆</span> RESEARCH &amp; STRATEGY HUB
+          <div style={{ fontFamily: 'var(--font-mono)', fontSize: '.76rem', letterSpacing: '.05em', textTransform: 'uppercase', color: 'var(--editor-red)', fontWeight: 500, marginBottom: 22 }}>
+            ¶ RESEARCH &amp; STRATEGY HUB
           </div>
-          <h1 style={{ fontFamily: 'var(--font-fraunces)', fontWeight: 400, fontSize: 'clamp(2.6rem, 6vw, 5.2rem)', lineHeight: 1.02, letterSpacing: '-0.025em', maxWidth: '18ch', marginBottom: 26 }}>
-            Articles worth <em style={{ fontStyle: 'italic', color: 'var(--blue)' }}>reading.</em>
+          <h1 style={{ fontFamily: 'var(--font-serif)', fontWeight: 400, fontSize: 'clamp(2.6rem, 6vw, 5.2rem)', lineHeight: 1.02, letterSpacing: '-0.025em', maxWidth: '18ch', marginBottom: 26, color: 'var(--ink)' }}>
+            Articles worth <em style={{ fontStyle: 'italic', color: 'var(--editor-red)' }}>reading.</em>
           </h1>
-          <p style={{ color: 'var(--paper-dim)', fontSize: '1.14rem', maxWidth: '52ch', lineHeight: 1.6 }}>
+          <p style={{ color: 'var(--graphite)', fontSize: '1.14rem', maxWidth: '52ch', lineHeight: 1.6 }}>
             Data-backed LinkedIn benchmarks, original strategy research, and practical playbooks.
             Written honestly, with zero guarantees.
           </p>
         </div>
       </header>
 
-      <div style={{ height: 1, background: 'var(--line)', maxWidth: 1240, margin: '0 auto' }} />
+      <div style={{ height: 1, background: 'var(--hairline)', maxWidth: 1240, margin: '0 auto' }} />
 
       {/* ── FILTER */}
       <div style={{ maxWidth: 1240, margin: '0 auto', padding: '28px 40px 0', display: 'flex', gap: 10, flexWrap: 'wrap' }}>

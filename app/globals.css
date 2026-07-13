@@ -2,71 +2,60 @@
 
 /* ───────────────────────────────────────────────
    DESIGN-SYSTEM TOKENS
-   Derived from the mockup :root + 01-design-system.md §2
+   "The Editor's Desk" Redesign Direction
    ─────────────────────────────────────────────── */
 :root {
-  /* ── Backgrounds (blue-tinted near-blacks, not pure #000) */
-  --ink:         #0B0B0D;   /* page base */
-  --ink-raised:  #141417;   /* slightly elevated */
-  --ink-panel:   #0F0F12;   /* card backgrounds */
+  /* ── Colors (Strict Editor's Desk theme) */
+  --paper:          #EAE6DD;   /* page background — warm bone */
+  --ink:            #201D18;   /* primary text */
+  --editor-red:     #9E3327;   /* accent — CTA, strikethrough, logo */
+  --graphite:       #6E6759;   /* secondary / muted text */
+  --insert-green:   #4B6B4F;   /* diff inserts */
+  --hairline:       #C9C2B2;   /* borders, rules */
 
-  /* ── Text (warm paper tones) */
-  --paper:       #ECE7DD;   /* primary text */
-  --paper-dim:   #96938B;   /* secondary / muted */
-  --paper-faint: #5A584F;   /* placeholders, faint labels */
-
-  /* ── Brand blue */
-  --blue:        #5C93FF;   /* links, glow accents */
-  --blue-deep:   #2E6BFF;   /* gradient end / CTA */
-
-  /* ── Semantic */
-  --red:         #E5635B;   /* error / AI-tell underlines */
-  --green:       #5FD08A;   /* success / published */
-  --amber:       #E0A64E;   /* schedule CTA */
-
-  /* ── Borders */
-  --line:        rgba(236,231,221,0.11);
-  --line-strong: rgba(236,231,221,0.20);
+  /* ── Mapped Layout semantic keys */
+  --ink-raised:     #E5E0D5;   /* slightly darker index card */
+  --ink-panel:      #F0ECE2;   /* panel backgrounds */
+  --blue:           #9E3327;   /* legacy blue mapped to editor-red */
+  --blue-deep:      #9E3327;
+  --red:            #9E3327;
+  --green:          #4B6B4F;
+  --amber:          #9E3327;
+  --line:           rgba(110,103,89,0.15);
+  --line-strong:    rgba(110,103,89,0.30);
 }
 
 /* ───────────────────────────────────────────────
    TAILWIND @theme MAPPING
    ─────────────────────────────────────────────── */
 @theme {
-  /* ── Backgrounds */
-  --color-ink:          #0B0B0D;
-  --color-ink-raised:   #141417;
-  --color-ink-panel:    #0F0F12;
+  /* ── Colors */
+  --color-paper:        #EAE6DD;
+  --color-ink:          #201D18;
+  --color-editor-red:   #9E3327;
+  --color-graphite:     #6E6759;
+  --color-insert-green: #4B6B4F;
+  --color-hairline:     #C9C2B2;
 
-  /* ── Text */
-  --color-paper:        #ECE7DD;
-  --color-paper-dim:    #96938B;
-  --color-paper-faint:  #5A584F;
-
-  /* ── Brand blue */
-  --color-blue:         #5C93FF;
-  --color-blue-deep:    #2E6BFF;
-
-  /* ── Semantic */
-  --color-red:          #E5635B;
-  --color-green:        #5FD08A;
-  --color-amber:        #E0A64E;
-
-  /* ── Borders (rgba — Tailwind v4 handles these correctly in @theme) */
-  --color-line:         rgba(236,231,221,0.11);
-  --color-line-strong:  rgba(236,231,221,0.20);
+  --color-ink-raised:   #E5E0D5;
+  --color-ink-panel:    #F0ECE2;
+  --color-blue:         #9E3327;
+  --color-blue-deep:    #9E3327;
+  --color-red:          #9E3327;
+  --color-green:        #4B6B4F;
+  --color-amber:        #9E3327;
+  --color-line:         rgba(110,103,89,0.15);
+  --color-line-strong:  rgba(110,103,89,0.30);
 
   /* ── Fonts */
   --font-serif: var(--font-fraunces);
-  --font-sans:  var(--font-inter);
-  --font-mono:  var(--font-spline-mono);
+  --font-sans:  var(--font-public-sans);
+  --font-mono:  var(--font-jetbrains-mono);
+  --font-handwriting: var(--font-caveat);
 }
 
 /* ───────────────────────────────────────────────
-   BASE — inside @layer base so Tailwind utilities
-   (which live in @layer utilities) can override these.
-   Tailwind v4 preflight already resets *, ::before, ::after
-   so we do NOT add our own margin:0/padding:0 reset.
+   BASE — resets and defaults
    ─────────────────────────────────────────────── */
 @layer base {
   html {
@@ -74,16 +63,17 @@
   }
 
   body {
-    background: var(--color-ink);
-    color: var(--color-paper);
-    font-family: var(--font-inter), system-ui, sans-serif;
+    background-color: var(--color-paper);
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.025'/%3E%3C/svg%3E");
+    color: var(--color-ink);
+    font-family: var(--font-sans), system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     line-height: 1.65;
     overflow-x: hidden;
   }
 
   ::selection {
-    background: var(--color-blue);
+    background: var(--color-editor-red);
     color: #fff;
   }
 }

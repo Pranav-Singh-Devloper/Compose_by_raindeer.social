@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import ScrollReveal from '@/components/reactbits/ScrollReveal';
+import CaretLogo from '@/components/CaretLogo';
 
 export const metadata: Metadata = {
   title: 'Security & Trust — Compose by raindeer.social',
@@ -149,34 +150,36 @@ const THREATS = [
 
 export default function SecurityPage() {
   return (
-    <main style={{ background: 'var(--ink)', color: 'var(--paper)', minHeight: '100vh', fontFamily: 'var(--font-inter)' }}>
+    <main style={{ background: 'var(--paper)', color: 'var(--ink)', minHeight: '100vh', fontFamily: 'var(--font-sans)' }}>
 
       {/* ── NAV */}
       <nav style={{
         position: 'sticky', top: 0, zIndex: 50,
-        background: 'rgba(11,11,13,0.72)', backdropFilter: 'blur(14px)',
-        borderBottom: '1px solid var(--line)',
+        background: 'rgba(234,230,221,0.85)', backdropFilter: 'blur(14px)',
+        borderBottom: '1px solid var(--hairline)',
       }}>
         <div style={{ maxWidth: 1240, margin: '0 auto', padding: '0 40px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 74 }}>
-          <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none', fontFamily: 'var(--font-fraunces)', fontWeight: 500, fontSize: '1.35rem', letterSpacing: '-0.01em', color: 'var(--paper)' }}>
-            <div style={{ width: 30, height: 30, borderRadius: 8, background: 'linear-gradient(150deg,var(--blue),var(--blue-deep))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600, color: '#fff', fontSize: '1rem', boxShadow: '0 0 24px rgba(46,107,255,.35)' }}>C</div>
-            Compose
+          <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none', color: 'inherit' }}>
+            <CaretLogo size={28} />
+            <span style={{ fontFamily: 'var(--font-serif)', fontSize: '1.45rem', fontWeight: 500, color: 'var(--ink)', letterSpacing: '-0.015em' }}>
+              Compose
+            </span>
           </Link>
           <div style={{ display: 'flex', alignItems: 'center', gap: 34 }}>
-            <Link href="/" style={{ color: 'var(--paper-dim)', textDecoration: 'none', fontSize: '.92rem' }}>Home</Link>
-            <Link href="/blog" style={{ color: 'var(--paper-dim)', textDecoration: 'none', fontSize: '.92rem' }}>Blog</Link>
-            <Link href="/app" style={{ border: '1px solid var(--line-strong)', borderRadius: 100, padding: '9px 20px', color: 'var(--paper)', textDecoration: 'none', fontWeight: 500, fontSize: '.92rem' }}>Launch app</Link>
+            <Link href="/" style={{ color: 'var(--graphite)', textDecoration: 'none', fontSize: '.92rem' }} className="hover:text-ink">Home</Link>
+            <Link href="/blog" style={{ color: 'var(--graphite)', textDecoration: 'none', fontSize: '.92rem' }} className="hover:text-ink">Blog</Link>
+            <Link href="/app" style={{ color: 'var(--graphite)', textDecoration: 'none', fontSize: '.92rem' }} className="hover:text-ink">Launch app</Link>
           </div>
         </div>
       </nav>
 
       {/* ── HERO */}
-      <header style={{ padding: '90px 0 60px', borderBottom: '1px solid var(--line)' }}>
+      <header style={{ padding: '90px 0 60px', borderBottom: '1px solid var(--hairline)' }}>
         <div style={{ maxWidth: 1240, margin: '0 auto', padding: '0 40px' }}>
-          <div style={{ fontFamily: 'var(--font-spline-mono)', fontSize: '.72rem', letterSpacing: '.22em', textTransform: 'uppercase', color: 'var(--paper-dim)', marginBottom: 22 }}>
-            <span style={{ color: 'var(--blue)' }}>◆</span> SECURITY &amp; TRUST
+          <div style={{ fontFamily: 'var(--font-mono)', fontSize: '.76rem', letterSpacing: '.05em', textTransform: 'uppercase', color: 'var(--editor-red)', fontWeight: 500, marginBottom: 22 }}>
+            ¶ SECURITY &amp; TRUST
           </div>
-          <h1 style={{ fontFamily: 'var(--font-fraunces)', fontWeight: 400, fontSize: 'clamp(2.8rem, 6.5vw, 5.6rem)', lineHeight: 1.02, letterSpacing: '-0.025em', maxWidth: '18ch', marginBottom: 28 }}>
+          <h1 style={{ fontFamily: 'var(--font-serif)', fontWeight: 400, fontSize: 'clamp(2.8rem, 6.5vw, 5.6rem)', lineHeight: 1.02, letterSpacing: '-0.025em', maxWidth: '18ch', marginBottom: 28, color: 'var(--ink)' }}>
             We can&apos;t leak your keys.
           </h1>
           <p style={{ color: 'var(--paper-dim)', fontSize: '1.14rem', lineHeight: 1.6, maxWidth: '60ch' }}>
