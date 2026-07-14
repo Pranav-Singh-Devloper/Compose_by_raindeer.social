@@ -50,16 +50,16 @@ export default function SchemaAssembly() {
       ref={ref}
       style={{
         background: 'var(--ink-panel)',
-        border: '1px solid var(--line)',
-        borderRadius: 18,
+        border: '1px solid var(--hairline)',
+        borderRadius: 12,
         padding: '40px 44px 44px',
-        fontFamily: 'var(--font-spline-mono)',
+        fontFamily: 'var(--font-mono)',
         fontSize: '.85rem',
         lineHeight: 2,
         overflowX: 'auto',
       }}
     >
-      <div style={{ fontFamily: 'var(--font-spline-mono)', fontSize: '.68rem', letterSpacing: '.18em', textTransform: 'uppercase', color: 'var(--paper-faint)', marginBottom: 20 }}>
+      <div style={{ fontFamily: 'var(--font-mono)', fontSize: '.68rem', letterSpacing: '.18em', textTransform: 'uppercase', color: 'var(--graphite)', opacity: 0.8, marginBottom: 20 }}>
         -- supabase schema (public)
       </div>
       {LINES.map((line, i) => (
@@ -69,16 +69,16 @@ export default function SchemaAssembly() {
           style={{ display: 'flex', gap: 16, alignItems: 'baseline' }}
         >
           <span style={{
-            color: line.type === 'table' ? 'var(--blue)' :
-                   line.type === 'absent' ? 'var(--paper-faint)' :
-                   'var(--paper)',
+            color: line.type === 'table' ? 'var(--editor-red)' :
+                   line.type === 'absent' ? 'var(--graphite)' :
+                   'var(--ink)',
             fontWeight: line.type === 'table' ? 500 : 400,
             paddingLeft: line.type !== 'table' ? '1.6em' : 0,
           }}>
             {line.code}
           </span>
           {line.comment && (
-            <span style={{ color: 'var(--paper-faint)', fontSize: '.78rem', letterSpacing: '.04em' }}>
+            <span style={{ color: 'var(--graphite)', opacity: 0.8, fontSize: '.78rem', letterSpacing: '.04em' }}>
               {line.comment}
             </span>
           )}

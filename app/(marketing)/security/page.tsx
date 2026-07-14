@@ -194,9 +194,9 @@ export default function SecurityPage() {
             display: 'grid',
             gridTemplateColumns: 'repeat(3, 1fr)',
             gap: 1,
-            background: 'var(--line)',
-            border: '1px solid var(--line)',
-            borderRadius: 18,
+            background: 'var(--hairline)',
+            border: '1px solid var(--hairline)',
+            borderRadius: 12,
             overflow: 'hidden',
           }}>
             {[
@@ -206,8 +206,8 @@ export default function SecurityPage() {
             ].map(p => (
               <div key={p.label} style={{ background: 'var(--ink-panel)', padding: '34px 36px' }}>
                 <div style={{ fontSize: '1.6rem', marginBottom: 12 }}>{p.icon}</div>
-                <div style={{ fontFamily: 'var(--font-inter)', fontWeight: 600, fontSize: '1rem', color: 'var(--paper)', marginBottom: 6 }}>{p.label}</div>
-                <div style={{ color: 'var(--paper-faint)', fontSize: '.9rem' }}>{p.desc}</div>
+                <div style={{ fontFamily: 'var(--font-sans)', fontWeight: 600, fontSize: '1rem', color: 'var(--ink)', marginBottom: 6 }}>{p.label}</div>
+                <div style={{ color: 'var(--graphite)', fontSize: '.9rem' }}>{p.desc}</div>
               </div>
             ))}
           </div>
@@ -216,7 +216,7 @@ export default function SecurityPage() {
 
       {/* ── CLAIMS */}
       <section style={{ maxWidth: 1240, margin: '0 auto', padding: '90px 40px 80px' }}>
-        <div style={{ borderTop: '1px solid var(--line)' }}>
+        <div style={{ borderTop: '1px solid var(--hairline)' }}>
           {CLAIMS.map((claim, i) => (
             <ScrollReveal key={claim.no} delay={i * 0.06}>
               <div
@@ -224,18 +224,18 @@ export default function SecurityPage() {
                 style={{
                   display: 'grid', gridTemplateColumns: '90px 1fr',
                   gap: 40, padding: '48px 0',
-                  borderBottom: '1px solid var(--line)',
+                  borderBottom: '1px solid var(--hairline)',
                 }}
               >
-                <div style={{ fontFamily: 'var(--font-spline-mono)', fontSize: '1rem', color: 'var(--blue)', letterSpacing: '.05em', paddingTop: 4 }}>{claim.no}</div>
+                <div style={{ fontFamily: 'var(--font-mono)', fontSize: '1rem', color: 'var(--editor-red)', letterSpacing: '.05em', paddingTop: 4 }}>{claim.no}</div>
                 <div>
-                  <h2 style={{ fontFamily: 'var(--font-fraunces)', fontWeight: 400, fontSize: '1.8rem', lineHeight: 1.1, letterSpacing: '-0.015em', marginBottom: 18 }}>{claim.title}</h2>
-                  <p style={{ color: 'var(--paper-dim)', fontSize: '1.04rem', lineHeight: 1.68, marginBottom: claim.sources.length > 0 ? 22 : 0 }}>{claim.body}</p>
+                  <h2 style={{ fontFamily: 'var(--font-serif)', fontWeight: 400, fontSize: '1.8rem', lineHeight: 1.1, letterSpacing: '-0.015em', color: 'var(--ink)', marginBottom: 18 }}>{claim.title}</h2>
+                  <p style={{ color: 'var(--graphite)', fontSize: '1.04rem', lineHeight: 1.68, marginBottom: claim.sources.length > 0 ? 22 : 0 }}>{claim.body}</p>
                   {claim.sources.length > 0 && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                       {claim.sources.map(src => (
                         <a key={src.href} href={src.href} target="_blank" rel="noopener noreferrer"
-                          style={{ fontFamily: 'var(--font-spline-mono)', fontSize: '.78rem', letterSpacing: '.06em', color: 'var(--blue)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                          style={{ fontFamily: 'var(--font-mono)', fontSize: '.78rem', letterSpacing: '.06em', color: 'var(--editor-red)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                           <span style={{ opacity: .6 }}>↗</span> {src.label}
                         </a>
                       ))}
@@ -249,18 +249,18 @@ export default function SecurityPage() {
       </section>
 
       {/* Divider */}
-      <div style={{ height: 1, background: 'var(--line)', maxWidth: 1240, margin: '0 auto' }} />
+      <div style={{ height: 1, background: 'var(--hairline)', maxWidth: 1240, margin: '0 auto' }} />
 
       {/* ── THREAT MODEL TABLE */}
       <section style={{ maxWidth: 1240, margin: '0 auto', padding: '80px 40px 100px' }}>
         <ScrollReveal>
-          <div style={{ fontFamily: 'var(--font-spline-mono)', fontSize: '.72rem', letterSpacing: '.22em', textTransform: 'uppercase', color: 'var(--paper-dim)', marginBottom: 22 }}>
-            <span style={{ color: 'var(--blue)' }}>◆</span> THREAT MODEL
+          <div style={{ fontFamily: 'var(--font-mono)', fontSize: '.72rem', letterSpacing: '.22em', textTransform: 'uppercase', color: 'var(--editor-red)', fontWeight: 500, marginBottom: 22 }}>
+            ¶ THREAT MODEL
           </div>
-          <h2 style={{ fontFamily: 'var(--font-fraunces)', fontWeight: 400, fontSize: 'clamp(2rem, 4vw, 3rem)', lineHeight: 1.08, letterSpacing: '-0.02em', marginBottom: 14 }}>
+          <h2 style={{ fontFamily: 'var(--font-serif)', fontWeight: 400, fontSize: 'clamp(2rem, 4vw, 3rem)', lineHeight: 1.08, letterSpacing: '-0.02em', color: 'var(--ink)', marginBottom: 14 }}>
             Our evaluated security boundaries.
           </h2>
-          <p style={{ color: 'var(--paper-dim)', fontSize: '1.02rem', lineHeight: 1.6, marginBottom: 44 }}>
+          <p style={{ color: 'var(--graphite)', fontSize: '1.02rem', lineHeight: 1.6, marginBottom: 44 }}>
             Mitigation systems for each known threat vector.
           </p>
         </ScrollReveal>
@@ -268,23 +268,23 @@ export default function SecurityPage() {
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
-              <tr style={{ borderBottom: '1px solid var(--line-strong)' }}>
+              <tr style={{ borderBottom: '1px solid var(--hairline)' }}>
                 {['Threat', 'Exposure', 'Mitigation'].map(h => (
                   <th key={h} style={{
                     textAlign: 'left', padding: '12px 20px',
-                    fontFamily: 'var(--font-spline-mono)', fontSize: '.68rem',
+                    fontFamily: 'var(--font-mono)', fontSize: '.68rem',
                     letterSpacing: '.18em', textTransform: 'uppercase',
-                    color: 'var(--paper-faint)', fontWeight: 400,
+                    color: 'var(--graphite)', opacity: 0.8, fontWeight: 400,
                   }}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {THREATS.map((row, i) => (
-                <ScrollReveal key={row.threat} delay={i * 0.05} as="tr" style={{ borderBottom: '1px solid var(--line)' }}>
-                  <td style={{ padding: '22px 20px', fontWeight: 600, color: 'var(--paper)', fontSize: '.96rem', verticalAlign: 'top', whiteSpace: 'nowrap' }}>{row.threat}</td>
-                  <td style={{ padding: '22px 20px', color: 'var(--paper-dim)', fontSize: '.92rem', lineHeight: 1.5, verticalAlign: 'top' }}>{row.exposure}</td>
-                  <td style={{ padding: '22px 20px', color: 'var(--paper-dim)', fontSize: '.92rem', lineHeight: 1.5, verticalAlign: 'top' }}>{row.mitigation}</td>
+                <ScrollReveal key={row.threat} delay={i * 0.05} as="tr" style={{ borderBottom: '1px solid var(--hairline)' }}>
+                  <td style={{ padding: '22px 20px', fontWeight: 600, color: 'var(--ink)', fontSize: '.96rem', verticalAlign: 'top', whiteSpace: 'nowrap' }}>{row.threat}</td>
+                  <td style={{ padding: '22px 20px', color: 'var(--graphite)', fontSize: '.92rem', lineHeight: 1.5, verticalAlign: 'top' }}>{row.exposure}</td>
+                  <td style={{ padding: '22px 20px', color: 'var(--graphite)', fontSize: '.92rem', lineHeight: 1.5, verticalAlign: 'top' }}>{row.mitigation}</td>
                 </ScrollReveal>
               ))}
             </tbody>
@@ -293,15 +293,15 @@ export default function SecurityPage() {
       </section>
 
       {/* ── DISCLOSURE + FOOTER */}
-      <footer style={{ borderTop: '1px solid var(--line)', padding: '40px 0 36px' }}>
+      <footer style={{ borderTop: '1px solid var(--hairline)', padding: '40px 0 36px' }}>
         <div style={{ maxWidth: 1240, margin: '0 auto', padding: '0 40px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 20 }}>
-          <span style={{ color: 'var(--paper-dim)', fontSize: '.94rem' }}>
+          <span style={{ color: 'var(--graphite)', fontSize: '.94rem' }}>
             Responsible disclosure?{' '}
-            <a href="mailto:security@raindeer.social" style={{ color: 'var(--blue)', textDecoration: 'none' }}>security@raindeer.social</a>
+            <a href="mailto:security@raindeer.social" style={{ color: 'var(--editor-red)', textDecoration: 'none' }} className="hover:underline">security@raindeer.social</a>
           </span>
-          <div style={{ display: 'flex', gap: 24, fontFamily: 'var(--font-spline-mono)', fontSize: '.72rem', letterSpacing: '.1em', color: 'var(--paper-faint)' }}>
-            <a href="https://github.com/Pranav-Singh-Devloper/Compose_by_raindeer.social.git" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--paper-faint)', textDecoration: 'none' }}>GitHub</a>
-            <Link href="/blog" style={{ color: 'var(--paper-faint)', textDecoration: 'none' }}>Blog</Link>
+          <div style={{ display: 'flex', gap: 24, fontFamily: 'var(--font-mono)', fontSize: '.72rem', letterSpacing: '.1em', color: 'var(--graphite)', opacity: 0.75 }}>
+            <a href="https://github.com/Pranav-Singh-Devloper/Compose_by_raindeer.social.git" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--graphite)', textDecoration: 'none' }} className="hover:text-ink">GitHub</a>
+            <Link href="/blog" style={{ color: 'var(--graphite)', textDecoration: 'none' }} className="hover:text-ink">Blog</Link>
             <span>© {new Date().getFullYear()} Compose</span>
           </div>
         </div>

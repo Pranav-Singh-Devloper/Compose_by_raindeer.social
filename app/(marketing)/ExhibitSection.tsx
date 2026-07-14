@@ -51,17 +51,18 @@ export default function ExhibitSection() {
       <div style={{ maxWidth: 1240, margin: '0 auto', padding: '0 40px' }}>
 
         <div style={{ marginBottom: 54 }}>
-          <div style={{ fontFamily: 'var(--font-spline-mono)', fontSize: '.72rem', letterSpacing: '.22em', textTransform: 'uppercase', color: 'var(--paper-dim)' }}>
-            <span style={{ color: 'var(--blue)' }}>◆</span> THE EXHIBIT
+          <div style={{ fontFamily: 'var(--font-mono)', fontSize: '.76rem', letterSpacing: '.05em', textTransform: 'uppercase', color: 'var(--graphite)', fontWeight: 500 }}>
+            <span style={{ color: 'var(--editor-red)' }}>¶</span> THE EXHIBIT
           </div>
           <h2 style={{
-            fontFamily: 'var(--font-fraunces)', fontWeight: 400,
+            fontFamily: 'var(--font-serif)', fontWeight: 400,
             fontSize: 'clamp(2.1rem, 4.4vw, 3.4rem)',
             lineHeight: 1.04, letterSpacing: '-0.02em', marginTop: 20, maxWidth: '20ch',
+            color: 'var(--ink)',
           }}>
             Exactly how LinkedIn AI sounds.
           </h2>
-          <p style={{ color: 'var(--paper-dim)', fontSize: '1.1rem', lineHeight: 1.6, marginTop: 18, maxWidth: '58ch' }}>
+          <p style={{ color: 'var(--graphite)', fontSize: '1.1rem', lineHeight: 1.6, marginTop: 18, maxWidth: '58ch' }}>
             Five patterns your reader recognises before the second sentence.
             Scroll and watch them light up.
           </p>
@@ -73,16 +74,16 @@ export default function ExhibitSection() {
           {/* Card */}
           <div style={{
             background: 'var(--ink-panel)',
-            border: '1px solid var(--line)',
-            borderRadius: 20,
+            border: '1px solid var(--hairline)',
+            borderRadius: 12,
             padding: '44px 48px 48px',
           }}>
-            <div style={{ fontFamily: 'var(--font-spline-mono)', fontSize: '.72rem', letterSpacing: '.16em', textTransform: 'uppercase', color: 'var(--paper-faint)', marginBottom: 28 }}>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: '.72rem', letterSpacing: '.16em', textTransform: 'uppercase', color: 'var(--graphite)', opacity: 0.8, marginBottom: 28 }}>
               ✕ typical AI LinkedIn post
             </div>
 
             {/* Fake post body with flagged spans */}
-            <p style={{ fontSize: '1.1rem', lineHeight: 1.82, color: 'var(--paper)' }}>
+            <p style={{ fontSize: '1.1rem', lineHeight: 1.82, color: 'var(--ink)' }}>
               <span className="flag" id="act-fake-urgency">
                 Time is running out to leverage this exciting opportunity in AI —
               </span>{' '}
@@ -108,9 +109,9 @@ export default function ExhibitSection() {
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 36 }}>
               {ISSUES.map(iss => (
                 <span key={iss.id} style={{
-                  fontFamily: 'var(--font-spline-mono)', fontSize: '.68rem', letterSpacing: '.1em',
-                  textTransform: 'uppercase', color: 'var(--red)',
-                  border: '1px solid rgba(229,99,91,.25)', borderRadius: 100,
+                  fontFamily: 'var(--font-mono)', fontSize: '.68rem', letterSpacing: '.1em',
+                  textTransform: 'uppercase', color: 'var(--editor-red)',
+                  border: '1px solid rgba(158,51,39,.25)', borderRadius: 100,
                   padding: '3px 10px',
                 }}>{iss.label}</span>
               ))}
@@ -122,13 +123,13 @@ export default function ExhibitSection() {
             {ISSUES.map((iss, i) => (
               <div key={iss.id} style={{
                 padding: '20px 0',
-                borderBottom: '1px solid var(--line)',
+                borderBottom: '1px solid var(--hairline)',
                 display: 'flex', gap: 22, alignItems: 'baseline',
               }}>
-                <div style={{ fontFamily: 'var(--font-spline-mono)', fontSize: '.9rem', color: 'var(--red)', minWidth: 28, paddingTop: 2 }}>{String(i + 1).padStart(2, '0')}</div>
+                <div style={{ fontFamily: 'var(--font-mono)', fontSize: '.9rem', color: 'var(--editor-red)', minWidth: 28, paddingTop: 2 }}>{String(i + 1).padStart(2, '0')}</div>
                 <div>
-                  <div style={{ fontFamily: 'var(--font-inter)', fontWeight: 500, fontSize: '1rem', marginBottom: 4 }}>{iss.label}</div>
-                  <div style={{ color: 'var(--paper-faint)', fontSize: '.88rem', fontFamily: 'var(--font-spline-mono)', lineHeight: 1.5 }}>
+                  <div style={{ fontFamily: 'var(--font-sans)', fontWeight: 500, fontSize: '1rem', color: 'var(--ink)', marginBottom: 4 }}>{iss.label}</div>
+                  <div style={{ color: 'var(--graphite)', fontSize: '.88rem', fontFamily: 'var(--font-mono)', lineHeight: 1.5 }}>
                     {iss.excerpt}
                   </div>
                 </div>

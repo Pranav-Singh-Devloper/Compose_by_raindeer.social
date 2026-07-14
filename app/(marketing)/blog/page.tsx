@@ -95,10 +95,10 @@ export default function BlogIndexPage() {
             onClick={() => setSelectedCategory(cat)}
             style={{
               padding: '6px 16px', borderRadius: 100,
-              border: `1px solid ${selectedCategory === cat ? 'var(--blue)' : 'var(--line)'}`,
-              background: selectedCategory === cat ? 'rgba(92,147,255,.12)' : 'transparent',
-              color: selectedCategory === cat ? 'var(--blue)' : 'var(--paper-dim)',
-              fontFamily: 'var(--font-spline-mono)', fontSize: '.72rem', letterSpacing: '.14em',
+              border: `1px solid ${selectedCategory === cat ? 'var(--editor-red)' : 'var(--hairline)'}`,
+              background: selectedCategory === cat ? 'rgba(158,51,39,.1)' : 'transparent',
+              color: selectedCategory === cat ? 'var(--editor-red)' : 'var(--graphite)',
+              fontFamily: 'var(--font-mono)', fontSize: '.72rem', letterSpacing: '.14em',
               textTransform: 'uppercase', cursor: 'pointer', transition: 'all .2s',
             }}
           >{cat}</button>
@@ -108,35 +108,35 @@ export default function BlogIndexPage() {
       {/* ── POSTS */}
       <section style={{ maxWidth: 1240, margin: '0 auto', padding: '48px 40px 120px' }}>
         {loading ? (
-          <div style={{ color: 'var(--paper-faint)', fontFamily: 'var(--font-spline-mono)', fontSize: '.82rem' }}>Loading…</div>
+          <div style={{ color: 'var(--graphite)', fontFamily: 'var(--font-mono)', fontSize: '.82rem' }}>Loading…</div>
         ) : filteredPosts.length === 0 ? (
-          <div style={{ color: 'var(--paper-faint)', fontSize: '.94rem' }}>No articles under this category yet.</div>
+          <div style={{ color: 'var(--graphite)', fontSize: '.94rem' }}>No articles under this category yet.</div>
         ) : (
           <>
             {/* Featured */}
             {featured && (
-              <Link href={`/blog/${featured.slug}`} style={{ textDecoration: 'none', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 0, background: 'var(--ink-panel)', border: '1px solid var(--line)', borderRadius: 20, overflow: 'hidden', marginBottom: 48, transition: 'border-color .2s' }}
+              <Link href={`/blog/${featured.slug}`} style={{ textDecoration: 'none', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 0, background: 'var(--ink-panel)', border: '1px solid var(--hairline)', borderRadius: 20, overflow: 'hidden', marginBottom: 48, transition: 'border-color .2s' }}
                 className="featured-card">
                 {/* Left: headline */}
-                <div style={{ padding: '52px 52px 52px 52px', borderRight: '1px solid var(--line)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                <div style={{ padding: '52px 52px 52px 52px', borderRight: '1px solid var(--hairline)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                   <div>
-                    <div style={{ fontFamily: 'var(--font-spline-mono)', fontSize: '.68rem', letterSpacing: '.18em', textTransform: 'uppercase', color: 'var(--blue)', marginBottom: 20 }}>{featured.category}</div>
-                    <h2 style={{ fontFamily: 'var(--font-fraunces)', fontWeight: 400, fontSize: 'clamp(1.8rem, 3.2vw, 2.6rem)', lineHeight: 1.08, letterSpacing: '-0.02em', color: 'var(--paper)', marginBottom: 22 }}>{featured.title}</h2>
-                    <p style={{ color: 'var(--paper-dim)', fontSize: '1.02rem', lineHeight: 1.6, maxWidth: '38ch' }}>{featured.description}</p>
+                    <div style={{ fontFamily: 'var(--font-mono)', fontSize: '.68rem', letterSpacing: '.18em', textTransform: 'uppercase', color: 'var(--editor-red)', marginBottom: 20 }}>{featured.category}</div>
+                    <h2 style={{ fontFamily: 'var(--font-serif)', fontWeight: 400, fontSize: 'clamp(1.8rem, 3.2vw, 2.6rem)', lineHeight: 1.08, letterSpacing: '-0.02em', color: 'var(--ink)', marginBottom: 22 }}>{featured.title}</h2>
+                    <p style={{ color: 'var(--graphite)', fontSize: '1.02rem', lineHeight: 1.6, maxWidth: '38ch' }}>{featured.description}</p>
                   </div>
-                  <div style={{ display: 'flex', gap: 20, marginTop: 36, fontFamily: 'var(--font-spline-mono)', fontSize: '.68rem', letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--paper-faint)', alignItems: 'center' }}>
-                    <span style={{ color: 'var(--paper-dim)' }}>{featured.readingTime}</span>
+                  <div style={{ display: 'flex', gap: 20, marginTop: 36, fontFamily: 'var(--font-mono)', fontSize: '.68rem', letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--graphite)', opacity: 0.8, alignItems: 'center' }}>
+                    <span>{featured.readingTime}</span>
                     <span>·</span>
                     <span>{new Date(featured.publishedAt).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
                   </div>
                 </div>
                 {/* Right: read-more */}
                 <div style={{ padding: '52px', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', gap: 12 }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-inter)', fontWeight: 500, fontSize: '.98rem', color: 'var(--blue)' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-sans)', fontWeight: 500, fontSize: '.98rem', color: 'var(--editor-red)' }}>
                     Read article →
                   </span>
                   {featured.tags.slice(0, 3).map(t => (
-                    <span key={t} style={{ display: 'inline-block', fontFamily: 'var(--font-spline-mono)', fontSize: '.65rem', letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--paper-faint)', border: '1px solid var(--line)', borderRadius: 100, padding: '2px 9px', width: 'max-content' }}>{t}</span>
+                    <span key={t} style={{ display: 'inline-block', fontFamily: 'var(--font-mono)', fontSize: '.65rem', letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--graphite)', opacity: 0.8, border: '1px solid var(--hairline)', borderRadius: 100, padding: '2px 9px', width: 'max-content' }}>{t}</span>
                   ))}
                 </div>
               </Link>
@@ -146,14 +146,14 @@ export default function BlogIndexPage() {
             {rest.length > 0 && (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: 24 }}>
                 {rest.map((post, i) => (
-                  <Link key={post.slug} href={`/blog/${post.slug}`} style={{ textDecoration: 'none', background: 'var(--ink-panel)', border: '1px solid var(--line)', borderRadius: 16, padding: '38px 38px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 24, transition: 'border-color .2s', animationDelay: `${i * 80}ms` }}
-                    className="post-card animate-fade-in-up">
+                  <Link key={post.slug} href={`/blog/${post.slug}`} style={{ textDecoration: 'none', background: 'var(--ink-panel)', border: '1px solid var(--hairline)', borderRadius: 16, padding: '38px 38px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 24, transition: 'border-color .2s', animationDelay: `${i * 80}ms` }}
+                    className="post-card">
                     <div>
-                      <div style={{ fontFamily: 'var(--font-spline-mono)', fontSize: '.65rem', letterSpacing: '.18em', textTransform: 'uppercase', color: 'var(--blue)', marginBottom: 16 }}>{post.category}</div>
-                      <h3 style={{ fontFamily: 'var(--font-fraunces)', fontWeight: 400, fontSize: '1.4rem', lineHeight: 1.12, letterSpacing: '-0.01em', color: 'var(--paper)', marginBottom: 14 }}>{post.title}</h3>
-                      <p style={{ color: 'var(--paper-dim)', fontSize: '.94rem', lineHeight: 1.6 }}>{post.description}</p>
+                      <div style={{ fontFamily: 'var(--font-mono)', fontSize: '.65rem', letterSpacing: '.18em', textTransform: 'uppercase', color: 'var(--editor-red)', marginBottom: 16 }}>{post.category}</div>
+                      <h3 style={{ fontFamily: 'var(--font-serif)', fontWeight: 400, fontSize: '1.4rem', lineHeight: 1.12, letterSpacing: '-0.01em', color: 'var(--ink)', marginBottom: 14 }}>{post.title}</h3>
+                      <p style={{ color: 'var(--graphite)', fontSize: '.94rem', lineHeight: 1.6 }}>{post.description}</p>
                     </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'var(--font-spline-mono)', fontSize: '.65rem', letterSpacing: '.08em', color: 'var(--paper-faint)', borderTop: '1px solid var(--line)', paddingTop: 18 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'var(--font-mono)', fontSize: '.65rem', letterSpacing: '.08em', color: 'var(--graphite)', opacity: 0.8, borderTop: '1px solid var(--hairline)', paddingTop: 18 }}>
                       <span>{post.readingTime}</span>
                       <span>{new Date(post.publishedAt).toLocaleDateString('en', { month: 'short', year: 'numeric' })}</span>
                     </div>
@@ -166,12 +166,12 @@ export default function BlogIndexPage() {
       </section>
 
       {/* ── FOOTER */}
-      <footer style={{ borderTop: '1px solid var(--line)', padding: '36px 0' }}>
-        <div style={{ maxWidth: 1240, margin: '0 auto', padding: '0 40px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16, fontFamily: 'var(--font-spline-mono)', fontSize: '.72rem', letterSpacing: '.1em', color: 'var(--paper-faint)' }}>
+      <footer style={{ borderTop: '1px solid var(--hairline)', padding: '36px 0' }}>
+        <div style={{ maxWidth: 1240, margin: '0 auto', padding: '0 40px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16, fontFamily: 'var(--font-mono)', fontSize: '.72rem', letterSpacing: '.1em', color: 'var(--graphite)', opacity: 0.75 }}>
           <span>© {new Date().getFullYear()} COMPOSE · OPEN SOURCE · MIT LICENSED</span>
           <div style={{ display: 'flex', gap: 24 }}>
-            <Link href="/security" style={{ color: 'var(--paper-faint)', textDecoration: 'none' }}>Security</Link>
-            <a href="https://github.com/Pranav-Singh-Devloper/Compose_by_raindeer.social.git" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--paper-faint)', textDecoration: 'none' }}>GitHub</a>
+            <Link href="/security" style={{ color: 'var(--graphite)', textDecoration: 'none' }} className="hover:text-ink">Security</Link>
+            <a href="https://github.com/Pranav-Singh-Devloper/Compose_by_raindeer.social.git" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--graphite)', textDecoration: 'none' }} className="hover:text-ink">GitHub</a>
           </div>
         </div>
       </footer>
